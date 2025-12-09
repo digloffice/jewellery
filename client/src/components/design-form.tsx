@@ -337,7 +337,7 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
             />
 
             <div className="space-y-3">
-              <FormLabel className="font-serif text-lg">Reference Images (Optional)</FormLabel>
+              <label className="font-serif text-lg font-medium block">Reference Images (Optional)</label>
               <div className="border border-dashed border-border/60 rounded-lg p-4 bg-white/40">
                 <label htmlFor="reference-upload" className="cursor-pointer">
                   <div className="flex flex-col items-center gap-2 py-3">
