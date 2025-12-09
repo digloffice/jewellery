@@ -110,3 +110,27 @@ export async function getDesignProject(id: string): Promise<DesignProject> {
 
   return response.json();
 }
+
+export interface DriveImportResult {
+  total: number;
+  success: number;
+  failed: number;
+  results: { filename: string; success: boolean; error?: string }[];
+}
+
+export async function importFromDrive(folderUrl: string): Promise<DriveImportResult> {
+  const response = await fetch('/api/import-from-drive', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ folderUrl }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to import from Google Drive');
+  }
+
+  return response.json();
+}

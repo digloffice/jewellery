@@ -60,3 +60,10 @@ export const insertDesignProjectSchema = createInsertSchema(designProjects).omit
 
 export type InsertDesignProject = z.infer<typeof insertDesignProjectSchema>;
 export type DesignProject = typeof designProjects.$inferSelect;
+
+// Google Drive import request schema
+export const driveImportRequestSchema = z.object({
+  folderUrl: z.string().min(1, "Folder URL is required"),
+});
+
+export type DriveImportRequest = z.infer<typeof driveImportRequestSchema>;

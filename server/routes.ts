@@ -12,7 +12,8 @@ import {
   type DesignContext
 } from "./openai-client";
 import { addVector, searchSimilarVectors } from "./vector-store";
-import { insertDesignProjectSchema, insertReferenceImageSchema } from "@shared/schema";
+import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema } from "@shared/schema";
+import { extractFolderId, listImagesInFolder, downloadImage } from "./google-drive";
 
 // Configure multer for file uploads
 const upload = multer({
@@ -226,6 +227,82 @@ export async function registerRoutes(
 
       res.json(project);
     } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Import images from Google Drive folder
+  app.post("/api/import-from-drive", async (req, res) => {
+    try {
+      // Validate request body
+      const parseResult = driveImportRequestSchema.safeParse(req.body);
+      if (!parseResult.success) {
+        return res.status(400).json({ error: parseResult.error.errors[0]?.message || "Invalid request" });
+      }
+      
+      const { folderUrl } = parseResult.data;
+
+      // Extract folder ID from URL
+      const folderId = extractFolderId(folderUrl);
+
+      // List images in folder
+      const files = await listImagesInFolder(folderId);
+      
+      if (files.length === 0) {
+        return res.status(400).json({ error: "No images found in the folder" });
+      }
+
+      const results: { filename: string; success: boolean; error?: string }[] = [];
+      let processed = 0;
+
+      // Process each image
+      for (const file of files) {
+        try {
+          // Download image from Drive
+          const imageBuffer = await downloadImage(file.id);
+          const base64Image = imageBuffer.toString('base64');
+
+          // Analyze the image using OpenAI Vision
+          const analysis = await analyzeReferenceImage(base64Image);
+
+          // Generate embedding for similarity search
+          const embeddingText = `${analysis.description} ${analysis.styleElements.join(' ')} ${analysis.motifs.join(' ')} ${analysis.structure}`;
+          const embedding = await generateEmbedding(embeddingText);
+
+          // Save to uploads folder
+          const uploadPath = `uploads/${Date.now()}_${file.name}`;
+          await fs.writeFile(uploadPath, imageBuffer);
+
+          // Store in database
+          const referenceImage = await storage.createReferenceImage({
+            filename: file.name,
+            filepath: uploadPath,
+            metadata: analysis,
+            embedding: embedding as any,
+          });
+
+          // Add to vector store for similarity search
+          await addVector(referenceImage.id, embedding, analysis);
+
+          results.push({ filename: file.name, success: true });
+        } catch (error: any) {
+          console.error(`Error processing ${file.name}:`, error);
+          results.push({ filename: file.name, success: false, error: error.message });
+        }
+        processed++;
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const failCount = results.filter(r => !r.success).length;
+
+      res.json({
+        total: files.length,
+        success: successCount,
+        failed: failCount,
+        results
+      });
+    } catch (error: any) {
+      console.error("Error importing from Drive:", error);
       res.status(500).json({ error: error.message });
     }
   });
