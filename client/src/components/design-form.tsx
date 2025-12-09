@@ -20,6 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -33,9 +34,12 @@ import {
 
 const formSchema = z.object({
   category: z.string().min(1, "Please select a category"),
+  customCategory: z.string().optional(),
   theme: z.string().min(1, "Please select a theme"),
+  customTheme: z.string().optional(),
   motifs: z.array(z.string()).min(1, "Select at least one motif"),
   materialRatio: z.string().min(1, "Please select a material ratio"),
+  customMaterialRatio: z.string().optional(),
   customNotes: z.string().optional(),
 });
 
@@ -49,15 +53,29 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
     resolver: zodResolver(formSchema),
     defaultValues: {
       category: "",
+      customCategory: "",
       theme: "",
+      customTheme: "",
       motifs: [],
       materialRatio: "",
+      customMaterialRatio: "",
       customNotes: "",
     },
   });
 
+  const category = form.watch("category");
+  const theme = form.watch("theme");
+  const materialRatio = form.watch("materialRatio");
+
   function handleSubmit(values: z.infer<typeof formSchema>) {
-    onSubmit(values);
+    const finalData: DesignRequest = {
+      category: values.category === "Other" ? values.customCategory || "Custom Category" : values.category,
+      theme: values.theme === "Other" ? values.customTheme || "Custom Theme" : values.theme,
+      motifs: values.motifs,
+      materialRatio: values.materialRatio === "Other" ? values.customMaterialRatio || "Custom Ratio" : values.materialRatio,
+      customNotes: values.customNotes
+    };
+    onSubmit(finalData);
   }
 
   return (
@@ -85,12 +103,27 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                       {CATEGORIES.map((cat) => (
                         <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                       ))}
+                      <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {category === "Other" && (
+              <FormField
+                control={form.control}
+                name="customCategory"
+                render={({ field }) => (
+                  <FormItem className="animate-in fade-in slide-in-from-top-2 duration-300">
+                     <FormControl>
+                      <Input placeholder="Enter custom category..." {...field} className="bg-white/80" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}
@@ -108,12 +141,27 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                       {THEMES.map((theme) => (
                         <SelectItem key={theme} value={theme}>{theme}</SelectItem>
                       ))}
+                      <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {theme === "Other" && (
+              <FormField
+                control={form.control}
+                name="customTheme"
+                render={({ field }) => (
+                  <FormItem className="animate-in fade-in slide-in-from-top-2 duration-300">
+                     <FormControl>
+                      <Input placeholder="Enter custom theme..." {...field} className="bg-white/80" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}
@@ -131,12 +179,27 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                       {MATERIAL_RATIOS.map((ratio) => (
                         <SelectItem key={ratio} value={ratio}>{ratio}</SelectItem>
                       ))}
+                      <SelectItem value="Other">Other</SelectItem>
                     </SelectContent>
                   </Select>
                   <FormMessage />
                 </FormItem>
               )}
             />
+            {materialRatio === "Other" && (
+              <FormField
+                control={form.control}
+                name="customMaterialRatio"
+                render={({ field }) => (
+                  <FormItem className="animate-in fade-in slide-in-from-top-2 duration-300">
+                     <FormControl>
+                      <Input placeholder="Enter custom ratio..." {...field} className="bg-white/80" />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            )}
 
             <FormField
               control={form.control}
