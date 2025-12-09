@@ -3,15 +3,13 @@ import { Download, Copy, Maximize2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { DesignResponse } from "@/lib/jewellery-logic";
+import { type DesignGenerationResponse } from "@/lib/api";
 
 // Import generated assets
 import sketchBg from "@assets/generated_images/elegant_jewellery_sketch_background_texture.png";
-import sketch1 from "@assets/generated_images/bridal_necklace_sketch_in_soft_pencil_style.png";
-import sketch2 from "@assets/generated_images/chandbali_earrings_sketch_in_soft_pencil_style.png";
 
 interface ResultDisplayProps {
-  result: DesignResponse | null;
+  result: DesignGenerationResponse | null;
   category: string;
 }
 
@@ -32,9 +30,6 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
     );
   }
 
-  // Determine which image to show based on category (simple logic for prototype)
-  const displayImage = category.toLowerCase().includes("earring") ? sketch2 : sketch1;
-
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -45,17 +40,30 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
       <div className="bg-white border border-border/60 shadow-lg rounded-xl overflow-hidden">
         <div className="aspect-square w-full relative group bg-[#FDFBF7]">
           <img 
-            src={displayImage} 
+            src={result.generatedImageUrl} 
             alt="Generated Sketch" 
-            className="w-full h-full object-contain p-8 mix-blend-multiply transition-transform duration-700 group-hover:scale-105" 
+            className="w-full h-full object-contain p-8 mix-blend-multiply transition-transform duration-700 group-hover:scale-105"
+            data-testid="img-generated-sketch"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/10 to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
           
           <div className="absolute bottom-4 right-4 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity translate-y-2 group-hover:translate-y-0 duration-300">
-            <Button size="icon" variant="secondary" className="bg-white/90 shadow-sm hover:bg-white">
+            <Button 
+              size="icon" 
+              variant="secondary" 
+              className="bg-white/90 shadow-sm hover:bg-white"
+              onClick={() => window.open(result.generatedImageUrl, '_blank')}
+              data-testid="button-download-sketch"
+            >
               <Download className="w-4 h-4 text-foreground" />
             </Button>
-            <Button size="icon" variant="secondary" className="bg-white/90 shadow-sm hover:bg-white">
+            <Button 
+              size="icon" 
+              variant="secondary" 
+              className="bg-white/90 shadow-sm hover:bg-white"
+              onClick={() => window.open(result.generatedImageUrl, '_blank')}
+              data-testid="button-maximize-sketch"
+            >
               <Maximize2 className="w-4 h-4 text-foreground" />
             </Button>
           </div>

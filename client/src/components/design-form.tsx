@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { Loader2, Wand2, Upload } from "lucide-react";
+import { Loader2, Wand2, Upload, X, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -31,6 +31,9 @@ import {
   MATERIAL_RATIOS, 
   DesignRequest 
 } from "@/lib/jewellery-logic";
+import { uploadReferenceImage, getReferenceImages, deleteReferenceImage, type ReferenceImage } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
+import { useEffect } from "react";
 
 const formSchema = z.object({
   category: z.string().min(1, "Please select a category"),
@@ -49,6 +52,10 @@ interface DesignFormProps {
 }
 
 export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
+  const [references, setReferences] = useState<ReferenceImage[]>([]);
+  const [isUploading, setIsUploading] = useState(false);
+  const { toast } = useToast();
+
   const form = useForm<z.infer<typeof formSchema>>({
     resolver: zodResolver(formSchema),
     defaultValues: {
@@ -66,6 +73,69 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
   const category = form.watch("category");
   const theme = form.watch("theme");
   const materialRatio = form.watch("materialRatio");
+
+  useEffect(() => {
+    loadReferenceImages();
+  }, []);
+
+  const loadReferenceImages = async () => {
+    try {
+      const images = await getReferenceImages();
+      setReferences(images);
+    } catch (error: any) {
+      console.error("Failed to load reference images:", error);
+    }
+  };
+
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Invalid file",
+        description: "Please upload an image file (JPEG or PNG).",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsUploading(true);
+    try {
+      const uploaded = await uploadReferenceImage(file);
+      setReferences([...references, uploaded]);
+      toast({
+        title: "Reference Uploaded",
+        description: "AI analyzed your reference image successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Upload Failed",
+        description: error.message || "Failed to upload reference image.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsUploading(false);
+      event.target.value = '';
+    }
+  };
+
+  const handleDeleteReference = async (id: string) => {
+    try {
+      await deleteReferenceImage(id);
+      setReferences(references.filter(ref => ref.id !== id));
+      toast({
+        title: "Reference Removed",
+        description: "Reference image deleted successfully.",
+      });
+    } catch (error: any) {
+      toast({
+        title: "Delete Failed",
+        description: error.message || "Failed to delete reference image.",
+        variant: "destructive",
+      });
+    }
+  };
 
   function handleSubmit(values: z.infer<typeof formSchema>) {
     const finalData: DesignRequest = {
@@ -265,6 +335,56 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                 </FormItem>
               )}
             />
+
+            <div className="space-y-3">
+              <FormLabel className="font-serif text-lg">Reference Images (Optional)</FormLabel>
+              <div className="border border-dashed border-border/60 rounded-lg p-4 bg-white/40">
+                <label htmlFor="reference-upload" className="cursor-pointer">
+                  <div className="flex flex-col items-center gap-2 py-3">
+                    <Upload className="w-6 h-6 text-muted-foreground" />
+                    <p className="text-sm text-muted-foreground text-center">
+                      {isUploading ? "Uploading and analyzing..." : "Upload reference designs for AI inspiration"}
+                    </p>
+                    {isUploading && <Loader2 className="w-4 h-4 animate-spin text-primary" />}
+                  </div>
+                  <input
+                    id="reference-upload"
+                    type="file"
+                    accept="image/jpeg,image/png,image/jpg"
+                    className="hidden"
+                    onChange={handleFileUpload}
+                    disabled={isUploading || isGenerating}
+                    data-testid="input-reference-upload"
+                  />
+                </label>
+                
+                {references.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    {references.map((ref) => (
+                      <div 
+                        key={ref.id} 
+                        className="flex items-center gap-3 p-2 bg-white/60 rounded border border-border/40"
+                        data-testid={`reference-item-${ref.id}`}
+                      >
+                        <ImageIcon className="w-4 h-4 text-primary" />
+                        <span className="text-sm flex-1 truncate">{ref.filename}</span>
+                        <Button
+                          type="button"
+                          size="icon"
+                          variant="ghost"
+                          className="h-6 w-6"
+                          onClick={() => handleDeleteReference(ref.id)}
+                          disabled={isGenerating}
+                          data-testid={`button-delete-reference-${ref.id}`}
+                        >
+                          <X className="w-3 h-3" />
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
             
             <div className="pt-2">
               <Button 

@@ -2,33 +2,31 @@ import { useState } from "react";
 import { Layout } from "@/components/layout";
 import { DesignForm } from "@/components/design-form";
 import { ResultDisplay } from "@/components/result-display";
-import { generateDesignLogic, DesignRequest, DesignResponse } from "@/lib/jewellery-logic";
+import { DesignRequest } from "@/lib/jewellery-logic";
 import { useToast } from "@/hooks/use-toast";
+import { generateDesign, type DesignGenerationResponse } from "@/lib/api";
 
 export default function Home() {
   const [isGenerating, setIsGenerating] = useState(false);
-  const [result, setResult] = useState<DesignResponse | null>(null);
+  const [result, setResult] = useState<DesignGenerationResponse | null>(null);
   const [lastCategory, setLastCategory] = useState<string>("");
   const { toast } = useToast();
 
   const handleGenerate = async (data: DesignRequest) => {
     setIsGenerating(true);
     setLastCategory(data.category);
-    
-    // Simulate API delay for realism
-    await new Promise((resolve) => setTimeout(resolve, 2000));
 
     try {
-      const generated = generateDesignLogic(data);
+      const generated = await generateDesign(data);
       setResult(generated);
       toast({
         title: "Design Generated",
-        description: "Your custom jewellery sketch is ready.",
+        description: `Your custom jewellery sketch is ready${generated.usedReferences > 0 ? ` (informed by ${generated.usedReferences} reference${generated.usedReferences > 1 ? 's' : ''})` : ''}.`,
       });
-    } catch (error) {
+    } catch (error: any) {
       toast({
         title: "Error",
-        description: "Failed to generate design. Please try again.",
+        description: error.message || "Failed to generate design. Please try again.",
         variant: "destructive",
       });
     } finally {
