@@ -1,0 +1,67 @@
+import { useState } from "react";
+import { Layout } from "@/components/layout";
+import { DesignForm } from "@/components/design-form";
+import { ResultDisplay } from "@/components/result-display";
+import { generateDesignLogic, DesignRequest, DesignResponse } from "@/lib/jewellery-logic";
+import { useToast } from "@/hooks/use-toast";
+
+export default function Home() {
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [result, setResult] = useState<DesignResponse | null>(null);
+  const [lastCategory, setLastCategory] = useState<string>("");
+  const { toast } = useToast();
+
+  const handleGenerate = async (data: DesignRequest) => {
+    setIsGenerating(true);
+    setLastCategory(data.category);
+    
+    // Simulate API delay for realism
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+
+    try {
+      const generated = generateDesignLogic(data);
+      setResult(generated);
+      toast({
+        title: "Design Generated",
+        description: "Your custom jewellery sketch is ready.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate design. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  return (
+    <Layout>
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 max-w-7xl mx-auto">
+        
+        {/* Left Column: Input */}
+        <div className="lg:col-span-5 space-y-6">
+          <div className="space-y-2 mb-6">
+            <h2 className="text-3xl font-serif text-foreground">Design Studio</h2>
+            <p className="text-muted-foreground">
+              Define your jewellery concept using our curated design parameters.
+            </p>
+          </div>
+          <DesignForm onSubmit={handleGenerate} isGenerating={isGenerating} />
+        </div>
+
+        {/* Right Column: Output */}
+        <div className="lg:col-span-7">
+           <div className="space-y-2 mb-6 lg:text-right">
+            <h2 className="text-3xl font-serif text-foreground">Sketchpad</h2>
+            <p className="text-muted-foreground">
+              Visualized output and technical generation details.
+            </p>
+          </div>
+          <ResultDisplay result={result} category={lastCategory} />
+        </div>
+      </div>
+    </Layout>
+  );
+}
