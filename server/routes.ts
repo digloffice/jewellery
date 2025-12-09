@@ -1,16 +1,234 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import multer from "multer";
+import path from "path";
+import fs from "fs/promises";
+import { 
+  analyzeReferenceImage, 
+  generateEmbedding, 
+  generateJewellerySketch,
+  buildDesignContext,
+  type DesignContext
+} from "./openai-client";
+import { addVector, searchSimilarVectors } from "./vector-store";
+import { insertDesignProjectSchema, insertReferenceImageSchema } from "@shared/schema";
+
+// Configure multer for file uploads
+const upload = multer({
+  dest: "uploads/",
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPEG and PNG images are allowed'));
+    }
+  }
+});
+
+const BRAND_RULES = `You are the Jewellery Design Brain of our application.
+
+STYLE RULES (VERY IMPORTANT):
+- Thin, clean pencil-like outlines in soft brown or gold.
+- White polki stones drawn as soft rounded bubbles.
+- Pastel pink or soft pastel gemstones with gentle colored-pencil shading.
+- Smooth interior gradients in gems, no sharp edges.
+- Pure 2D jewellery drafting style (front view).
+- Very clean and elegant aesthetic.
+- No dark outlines, no black cartoon lines.
+- No realism, no metallic reflections, no photographic lighting.
+- No background or shadows.
+- Rendering should match hand-drawn jewellery design sheets.
+
+BRAND DESIGN RULES:
+1. Categories: Choker Set, Necklace Set, Long Necklace Set, Earrings, Bangles, Rings, Hathphool, Maangtika, Nath, Kalangi, Brooch, Lapel Pin
+2. Themes: Indian Heritage, Modern, Contemporary Luxury, Bridal, Bridal-Lite, Festive, Event
+3. Motifs: Nature (Lotus, Paan, Leaves, Paisley, Flowers), Forms (Geometric, Ovals, Marquise, Domes, Arches, Pears, Jaali), Celestial (Crescent Moon), Animals/Birds (Peacock, Parrot, Elephant, Butterfly)
+4. CLO RULE: No animals or birds in CLO designs
+5. Material Ratios: Polki-Intensive (bold, dense) vs Stone-Intensive (lighter, airy)`;
 
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
-  // put application routes here
-  // prefix all routes with /api
+  
+  // Upload reference image
+  app.post("/api/reference-images", upload.single('image'), async (req, res) => {
+    try {
+      if (!req.file) {
+        return res.status(400).json({ error: "No image file uploaded" });
+      }
 
-  // use storage to perform CRUD operations on the storage interface
-  // e.g. storage.insertUser(user) or storage.getUserByUsername(username)
+      // Read the uploaded file as base64
+      const fileBuffer = await fs.readFile(req.file.path);
+      const base64Image = fileBuffer.toString('base64');
+
+      // Analyze the image using OpenAI Vision
+      const analysis = await analyzeReferenceImage(base64Image);
+
+      // Generate embedding for similarity search
+      const embeddingText = `${analysis.description} ${analysis.styleElements.join(' ')} ${analysis.motifs.join(' ')} ${analysis.structure}`;
+      const embedding = await generateEmbedding(embeddingText);
+
+      // Store in database
+      const referenceImage = await storage.createReferenceImage({
+        filename: req.file.originalname,
+        filepath: req.file.path,
+        metadata: analysis,
+        embedding: embedding as any,
+      });
+
+      // Add to vector store for similarity search
+      await addVector(referenceImage.id, embedding, analysis);
+
+      res.json({
+        id: referenceImage.id,
+        filename: referenceImage.filename,
+        analysis
+      });
+    } catch (error: any) {
+      console.error("Error uploading reference image:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get all reference images
+  app.get("/api/reference-images", async (req, res) => {
+    try {
+      const images = await storage.getAllReferenceImages();
+      res.json(images);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Delete reference image
+  app.delete("/api/reference-images/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const image = await storage.getReferenceImage(id);
+      
+      if (!image) {
+        return res.status(404).json({ error: "Reference image not found" });
+      }
+
+      // Delete file from filesystem
+      try {
+        await fs.unlink(image.filepath);
+      } catch (error) {
+        console.error("Error deleting file:", error);
+      }
+
+      await storage.deleteReferenceImage(id);
+      res.json({ success: true });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Generate design sketch
+  app.post("/api/generate-design", async (req, res) => {
+    try {
+      const validatedData = insertDesignProjectSchema.parse(req.body);
+      
+      // Create query embedding for similarity search
+      const queryText = `${validatedData.category} ${validatedData.theme} ${validatedData.motifs.join(' ')} ${validatedData.customNotes || ''}`;
+      const queryEmbedding = await generateEmbedding(queryText);
+
+      // Search for similar designs
+      const similarResults = await searchSimilarVectors(queryEmbedding, 3);
+      const similarDesigns = similarResults.map(result => result.metadata);
+
+      // Build context with brand rules and similar designs
+      const context: DesignContext = {
+        category: validatedData.category,
+        theme: validatedData.theme,
+        motifs: validatedData.motifs,
+        materialRatio: validatedData.materialRatio,
+        customNotes: validatedData.customNotes,
+        similarDesigns
+      };
+
+      const fullContext = buildDesignContext(context, BRAND_RULES);
+
+      // Generate sketch plan
+      let sketchPlan = `Create a design for a **${validatedData.category}** following the **${validatedData.theme}** theme.\n\n`;
+      sketchPlan += `**Structure & Layout:**\n`;
+      if (validatedData.category.toLowerCase().includes('necklace') || validatedData.category.toLowerCase().includes('choker')) {
+        sketchPlan += `- Ensure the piece sits naturally on the neck curve (2D front view).\n`;
+        sketchPlan += `- Maintain symmetry unless specified otherwise.\n`;
+      }
+      sketchPlan += `- Use ${validatedData.materialRatio} layout style.\n`;
+      sketchPlan += `\n**Motifs & Elements:**\n`;
+      sketchPlan += `- Integrate the following motifs: ${validatedData.motifs.join(', ')}.\n`;
+      
+      if (similarDesigns.length > 0) {
+        sketchPlan += `\n**Informed by ${similarDesigns.length} similar reference design(s)**\n`;
+      }
+
+      // Generate image prompt
+      let imagePrompt = `${fullContext}\n\nBased on the above context, create a jewellery design sketch:\n`;
+      imagePrompt += `Jewellery design sketch of a ${validatedData.category}, ${validatedData.theme} style. `;
+      imagePrompt += `Motifs: ${validatedData.motifs.join(', ')}. `;
+      imagePrompt += `Layout: ${validatedData.materialRatio}. `;
+      
+      if (validatedData.customNotes) {
+        imagePrompt += `Details: ${validatedData.customNotes}. `;
+      }
+
+      imagePrompt += `Style: Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles, pastel pink and green gemstones with gentle colored-pencil shading. Pure 2D drafting style, front view on white paper. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
+
+      // Generate the actual image using DALL-E
+      const generatedImageUrl = await generateJewellerySketch(imagePrompt);
+
+      // Save to database
+      const designProject = await storage.createDesignProject({
+        ...validatedData,
+        sketchPlan,
+        imagePrompt,
+        generatedImageUrl,
+      });
+
+      res.json({
+        id: designProject.id,
+        sketchPlan,
+        imagePrompt,
+        generatedImageUrl,
+        usedReferences: similarDesigns.length
+      });
+    } catch (error: any) {
+      console.error("Error generating design:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get all design projects
+  app.get("/api/design-projects", async (req, res) => {
+    try {
+      const projects = await storage.getAllDesignProjects();
+      res.json(projects);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get single design project
+  app.get("/api/design-projects/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const project = await storage.getDesignProject(id);
+      
+      if (!project) {
+        return res.status(404).json({ error: "Design project not found" });
+      }
+
+      res.json(project);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   return httpServer;
 }

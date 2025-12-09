@@ -1,38 +1,95 @@
-import { type User, type InsertUser } from "@shared/schema";
-import { randomUUID } from "crypto";
-
-// modify the interface with any CRUD methods
-// you might need
+import { 
+  type User, 
+  type InsertUser,
+  type ReferenceImage,
+  type InsertReferenceImage,
+  type DesignProject,
+  type InsertDesignProject,
+  users,
+  referenceImages,
+  designProjects
+} from "@shared/schema";
+import { db } from "./db";
+import { eq } from "drizzle-orm";
 
 export interface IStorage {
+  // User methods
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
+  
+  // Reference Image methods
+  createReferenceImage(data: InsertReferenceImage): Promise<ReferenceImage>;
+  getReferenceImage(id: string): Promise<ReferenceImage | undefined>;
+  getAllReferenceImages(): Promise<ReferenceImage[]>;
+  deleteReferenceImage(id: string): Promise<void>;
+  
+  // Design Project methods
+  createDesignProject(data: InsertDesignProject): Promise<DesignProject>;
+  getDesignProject(id: string): Promise<DesignProject | undefined>;
+  getAllDesignProjects(): Promise<DesignProject[]>;
+  updateDesignProject(id: string, data: Partial<DesignProject>): Promise<DesignProject | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-
-  constructor() {
-    this.users = new Map();
-  }
-
+export class DatabaseStorage implements IStorage {
+  // User methods
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const result = await db.select().from(users).where(eq(users.id, id));
+    return result[0];
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const result = await db.select().from(users).where(eq(users.username, username));
+    return result[0];
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
-    return user;
+    const result = await db.insert(users).values(insertUser).returning();
+    return result[0];
+  }
+
+  // Reference Image methods
+  async createReferenceImage(data: InsertReferenceImage): Promise<ReferenceImage> {
+    const result = await db.insert(referenceImages).values(data).returning();
+    return result[0];
+  }
+
+  async getReferenceImage(id: string): Promise<ReferenceImage | undefined> {
+    const result = await db.select().from(referenceImages).where(eq(referenceImages.id, id));
+    return result[0];
+  }
+
+  async getAllReferenceImages(): Promise<ReferenceImage[]> {
+    return await db.select().from(referenceImages);
+  }
+
+  async deleteReferenceImage(id: string): Promise<void> {
+    await db.delete(referenceImages).where(eq(referenceImages.id, id));
+  }
+
+  // Design Project methods
+  async createDesignProject(data: InsertDesignProject): Promise<DesignProject> {
+    const result = await db.insert(designProjects).values(data).returning();
+    return result[0];
+  }
+
+  async getDesignProject(id: string): Promise<DesignProject | undefined> {
+    const result = await db.select().from(designProjects).where(eq(designProjects.id, id));
+    return result[0];
+  }
+
+  async getAllDesignProjects(): Promise<DesignProject[]> {
+    return await db.select().from(designProjects).orderBy(designProjects.createdAt);
+  }
+
+  async updateDesignProject(id: string, data: Partial<DesignProject>): Promise<DesignProject | undefined> {
+    const result = await db
+      .update(designProjects)
+      .set(data)
+      .where(eq(designProjects.id, id))
+      .returning();
+    return result[0];
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();
