@@ -112,3 +112,8 @@ export async function deleteVector(id: string): Promise<void> {
   store.entries = store.entries.filter(entry => entry.id !== id);
   await saveVectorStore(store);
 }
+
+// Clear all vectors (for re-embedding with new model)
+export async function clearVectorStore(): Promise<void> {
+  await saveVectorStore({ entries: [] });
+}

@@ -4,7 +4,7 @@
 
 Jewellery Design Brain is an AI-powered web application that generates jewellery design sketches based on user-defined parameters. The application allows designers to specify categories (chokers, necklaces, earrings, etc.), themes (bridal, modern, festive), motifs (lotus, peacock, geometric), and material ratios to generate custom jewellery sketches in a specific hand-drawn artistic style.
 
-The system uses OpenAI's vision and image generation capabilities to analyze reference images, find similar designs through vector similarity search, and generate new sketches that follow strict brand design rules and artistic style guidelines.
+The system uses Google AI services for vision analysis, multimodal embeddings for RAG-based similarity search, and Gemini for generating new sketches that follow strict brand design rules and artistic style guidelines.
 
 ## User Preferences
 
@@ -29,12 +29,14 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 - **Database**: PostgreSQL via Drizzle ORM
 - **Schema**: Three main tables - users, reference_images, and design_projects
-- **Vector Storage**: JSON file-based vector store for embedding similarity search (located at `data/vectors.json`)
+- **Vector Storage**: JSON file-based vector store for 1408-dimension Google multimodal embeddings (located at `data/vectors.json`)
 - **File Storage**: Uploaded images stored in `uploads/` directory
 
-### AI Integration
-- **OpenAI**: Used for vision analysis (analyzing reference images), generating embeddings for similarity search, and generating jewellery sketch images
-- **Design Context Building**: Combines user parameters with similar reference designs to create rich prompts
+### AI Integration (Google AI Services)
+- **Gemini Vision (gemini-2.5-flash)**: Analyzes reference images to extract design descriptions, style elements, motifs, and structural patterns
+- **Vertex AI Multimodal Embeddings (multimodalembedding@001)**: Generates 1408-dimension vectors from images and text for RAG-based similarity search
+- **Gemini Image Generation (gemini-2.0-flash-preview-image-generation)**: Creates jewellery design sketches based on prompts
+- **RAG System**: Uses cosine similarity search to find similar reference designs from the library
 
 ### External Integrations
 - **Google Drive**: Integration via Replit Connectors for importing reference images from Drive folders
@@ -42,13 +44,15 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Design Patterns
 - **Shared Schema**: Database schema and Zod validation schemas shared between frontend and backend via `@shared/` path alias
-- **Vector Similarity Search**: Cosine similarity calculation for finding related reference designs
+- **Multimodal RAG**: Embeddings generated directly from images enable image-to-image similarity search
 - **Brand Rules Enforcement**: Strict design rules encoded in prompts (e.g., no animals in CLO designs, specific artistic style requirements)
+- **Style Override**: Users can optionally upload a reference image during generation to override automatic RAG search
 
 ## External Dependencies
 
 ### Third-Party Services
-- **OpenAI API**: GPT-5 for vision analysis and chat completions, embeddings API for vector generation, image generation for sketches
+- **Google Gemini API**: Vision analysis and image generation via @google/genai SDK
+- **Google Vertex AI**: Multimodal embeddings via REST API with Application Default Credentials
 - **Google Drive API**: For importing reference images from Google Drive folders via Replit Connectors
 
 ### Database
@@ -58,12 +62,32 @@ Preferred communication style: Simple, everyday language.
 ### Key NPM Packages
 - `@tanstack/react-query`: Server state management
 - `drizzle-orm` / `drizzle-zod`: Database ORM and schema validation
-- `openai`: OpenAI API client
+- `@google/genai`: Google Gemini AI client
+- `@google-cloud/aiplatform`: Google Cloud AI Platform SDK
+- `google-auth-library`: Authentication for Vertex AI
 - `googleapis`: Google Drive API access
 - `multer`: File upload handling
 - `framer-motion`: Animation library for result display
 
 ### Environment Variables Required
 - `DATABASE_URL`: PostgreSQL connection string
-- `OPENAI_API_KEY`: OpenAI API authentication
+- `GEMINI_API_KEY`: Google Gemini API key (from AI Studio)
+- `GOOGLE_CLOUD_PROJECT_ID`: Google Cloud project ID for Vertex AI
 - Replit-specific variables for Google Drive connector (`REPLIT_CONNECTORS_HOSTNAME`, `REPL_IDENTITY`)
+
+### API Endpoints
+- `POST /api/reference-images`: Upload and analyze a reference image
+- `GET /api/reference-images`: Get all reference images
+- `DELETE /api/reference-images/:id`: Delete a reference image
+- `POST /api/generate-design`: Generate a new jewellery design sketch
+- `GET /api/design-projects`: Get all design projects
+- `POST /api/import-from-drive`: Bulk import images from Google Drive
+- `POST /api/reembed-references`: Re-embed all reference images with Google multimodal embeddings
+
+## Recent Changes
+
+- **December 2024**: Migrated from OpenAI to Google AI services
+  - Replaced OpenAI Vision with Gemini 2.5 Flash for image analysis
+  - Replaced OpenAI embeddings with Vertex AI multimodalembedding@001 (1408 dimensions)
+  - Replaced DALL-E 3 with Gemini image generation
+  - Added `/api/reembed-references` endpoint for migrating existing vectors

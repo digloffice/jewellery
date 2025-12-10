@@ -6,13 +6,14 @@ import path from "path";
 import fs from "fs/promises";
 import { 
   analyzeReferenceImage, 
-  generateEmbedding, 
+  generateTextEmbedding,
+  generateImageEmbedding,
   generateJewellerySketch,
   buildDesignContext,
   buildImagePrompt,
   type DesignContext
-} from "./openai-client";
-import { addVector, searchSimilarVectors } from "./vector-store";
+} from "./google-client";
+import { addVector, searchSimilarVectors, clearVectorStore } from "./vector-store";
 import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema, designProjectInputSchema } from "@shared/schema";
 import { extractFolderId, listImagesInFolder, downloadImage } from "./google-drive";
 
@@ -89,12 +90,11 @@ export async function registerRoutes(
       const fileBuffer = await fs.readFile(req.file.path);
       const base64Image = fileBuffer.toString('base64');
 
-      // Analyze the image using OpenAI Vision
+      // Analyze the image using Gemini Vision
       const analysis = await analyzeReferenceImage(base64Image);
 
-      // Generate embedding for similarity search
-      const embeddingText = `${analysis.description} ${analysis.styleElements.join(' ')} ${analysis.motifs.join(' ')} ${analysis.structure}`;
-      const embedding = await generateEmbedding(embeddingText);
+      // Generate multimodal embedding for similarity search (using image directly)
+      const embedding = await generateImageEmbedding(base64Image);
 
       // Store in database
       const referenceImage = await storage.createReferenceImage({
@@ -193,7 +193,7 @@ export async function registerRoutes(
       } else {
         // Otherwise, search for similar designs from Reference Library
         const queryText = `${validatedData.category} ${validatedData.theme} ${validatedData.motifs.join(' ')} ${validatedData.customNotes || ''}`;
-        const queryEmbedding = await generateEmbedding(queryText);
+        const queryEmbedding = await generateTextEmbedding(queryText);
         const similarResults = await searchSimilarVectors(queryEmbedding, 3);
         similarDesigns = similarResults.map(result => result.metadata);
       }
@@ -228,10 +228,10 @@ export async function registerRoutes(
         sketchPlan += `\n**Informed by ${similarDesigns.length} similar reference design(s) from library**\n`;
       }
 
-      // Generate condensed image prompt for DALL-E (under 4000 chars)
+      // Generate condensed image prompt for Gemini (under 4000 chars)
       const imagePrompt = buildImagePrompt(context);
 
-      // Generate the actual image using DALL-E
+      // Generate the actual image using Gemini
       const generatedImageUrl = await generateJewellerySketch(imagePrompt);
 
       // Save to database
@@ -312,12 +312,11 @@ export async function registerRoutes(
           const imageBuffer = await downloadImage(file.id);
           const base64Image = imageBuffer.toString('base64');
 
-          // Analyze the image using OpenAI Vision
+          // Analyze the image using Gemini Vision
           const analysis = await analyzeReferenceImage(base64Image);
 
-          // Generate embedding for similarity search
-          const embeddingText = `${analysis.description} ${analysis.styleElements.join(' ')} ${analysis.motifs.join(' ')} ${analysis.structure}`;
-          const embedding = await generateEmbedding(embeddingText);
+          // Generate multimodal embedding for similarity search (using image directly)
+          const embedding = await generateImageEmbedding(base64Image);
 
           // Save to uploads folder
           const uploadPath = `uploads/${Date.now()}_${file.name}`;
@@ -353,6 +352,57 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       console.error("Error importing from Drive:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Re-embed all reference images with Google multimodal embeddings
+  app.post("/api/reembed-references", async (req, res) => {
+    try {
+      // Get all reference images
+      const images = await storage.getAllReferenceImages();
+      
+      if (images.length === 0) {
+        return res.json({ message: "No reference images to re-embed", total: 0, success: 0, failed: 0 });
+      }
+
+      // Clear existing vectors (old OpenAI embeddings)
+      await clearVectorStore();
+
+      const results: { id: string; filename: string; success: boolean; error?: string }[] = [];
+
+      // Re-embed each image with Google multimodal embeddings
+      for (const image of images) {
+        try {
+          // Read the image file
+          const fileBuffer = await fs.readFile(image.filepath);
+          const base64Image = fileBuffer.toString('base64');
+
+          // Generate new embedding with Google multimodalembedding@001
+          const embedding = await generateImageEmbedding(base64Image);
+
+          // Update vector store
+          await addVector(image.id, embedding, image.metadata);
+
+          results.push({ id: image.id, filename: image.filename, success: true });
+        } catch (error: any) {
+          console.error(`Error re-embedding ${image.filename}:`, error);
+          results.push({ id: image.id, filename: image.filename, success: false, error: error.message });
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const failCount = results.filter(r => !r.success).length;
+
+      res.json({
+        message: "Re-embedding complete",
+        total: images.length,
+        success: successCount,
+        failed: failCount,
+        results
+      });
+    } catch (error: any) {
+      console.error("Error re-embedding references:", error);
       res.status(500).json({ error: error.message });
     }
   });
