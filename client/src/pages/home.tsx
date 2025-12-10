@@ -12,16 +12,18 @@ export default function Home() {
   const [lastCategory, setLastCategory] = useState<string>("");
   const { toast } = useToast();
 
-  const handleGenerate = async (data: DesignRequest) => {
+  const handleGenerate = async (data: DesignRequest, styleOverride?: File) => {
     setIsGenerating(true);
     setLastCategory(data.category);
 
     try {
-      const generated = await generateDesign(data);
+      const generated = await generateDesign(data, styleOverride);
       setResult(generated);
       toast({
         title: "Design Generated",
-        description: `Your custom jewellery sketch is ready${generated.usedReferences > 0 ? ` (informed by ${generated.usedReferences} reference${generated.usedReferences > 1 ? 's' : ''})` : ''}.`,
+        description: styleOverride 
+          ? "Your custom jewellery sketch is ready using your uploaded style reference."
+          : `Your custom jewellery sketch is ready${generated.usedReferences > 0 ? ` (informed by ${generated.usedReferences} reference${generated.usedReferences > 1 ? 's' : ''})` : ''}.`,
       });
     } catch (error: any) {
       toast({

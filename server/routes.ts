@@ -12,12 +12,34 @@ import {
   type DesignContext
 } from "./openai-client";
 import { addVector, searchSimilarVectors } from "./vector-store";
-import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema } from "@shared/schema";
+import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema, designProjectInputSchema } from "@shared/schema";
 import { extractFolderId, listImagesInFolder, downloadImage } from "./google-drive";
 
-// Configure multer for file uploads
+// Configure multer for file uploads (disk storage for reference images)
+const diskStorage = multer.diskStorage({
+  destination: "uploads/",
+  filename: (req, file, cb) => {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
 const upload = multer({
-  dest: "uploads/",
+  storage: diskStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPEG and PNG images are allowed'));
+    }
+  }
+});
+
+// Configure multer for memory storage (for style override processing)
+const memoryUpload = multer({
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (req, file, cb) => {
     const allowedTypes = ['image/jpeg', 'image/png', 'image/jpg'];
@@ -137,17 +159,43 @@ export async function registerRoutes(
   });
 
   // Generate design sketch
-  app.post("/api/generate-design", async (req, res) => {
+  app.post("/api/generate-design", memoryUpload.single('styleOverride'), async (req, res) => {
     try {
-      const validatedData = insertDesignProjectSchema.parse(req.body);
-      
-      // Create query embedding for similarity search
-      const queryText = `${validatedData.category} ${validatedData.theme} ${validatedData.motifs.join(' ')} ${validatedData.customNotes || ''}`;
-      const queryEmbedding = await generateEmbedding(queryText);
+      // Parse form data
+      const category = req.body.category;
+      const theme = req.body.theme;
+      let motifs: string[] = [];
+      try {
+        motifs = req.body.motifs ? JSON.parse(req.body.motifs) : [];
+      } catch {
+        motifs = [];
+      }
+      const materialRatio = req.body.materialRatio;
+      const customNotes = req.body.customNotes || undefined;
+      const styleOverrideFile = req.file;
 
-      // Search for similar designs
-      const similarResults = await searchSimilarVectors(queryEmbedding, 3);
-      const similarDesigns = similarResults.map(result => result.metadata);
+      const validatedData = designProjectInputSchema.parse({
+        category,
+        theme,
+        motifs,
+        materialRatio,
+        customNotes
+      });
+
+      let similarDesigns: any[] = [];
+      let styleOverrideAnalysis: any = null;
+
+      // If style override is provided, analyze it and use it as the primary style reference
+      if (styleOverrideFile) {
+        const base64Image = styleOverrideFile.buffer.toString('base64');
+        styleOverrideAnalysis = await analyzeReferenceImage(base64Image);
+      } else {
+        // Otherwise, search for similar designs from Reference Library
+        const queryText = `${validatedData.category} ${validatedData.theme} ${validatedData.motifs.join(' ')} ${validatedData.customNotes || ''}`;
+        const queryEmbedding = await generateEmbedding(queryText);
+        const similarResults = await searchSimilarVectors(queryEmbedding, 3);
+        similarDesigns = similarResults.map(result => result.metadata);
+      }
 
       // Build context with brand rules and similar designs
       const context: DesignContext = {
@@ -155,8 +203,8 @@ export async function registerRoutes(
         theme: validatedData.theme,
         motifs: validatedData.motifs,
         materialRatio: validatedData.materialRatio,
-        customNotes: validatedData.customNotes,
-        similarDesigns
+        customNotes: validatedData.customNotes ?? undefined,
+        similarDesigns: styleOverrideAnalysis ? [styleOverrideAnalysis] : similarDesigns
       };
 
       const fullContext = buildDesignContext(context, BRAND_RULES);
@@ -172,8 +220,11 @@ export async function registerRoutes(
       sketchPlan += `\n**Motifs & Elements:**\n`;
       sketchPlan += `- Integrate the following motifs: ${validatedData.motifs.join(', ')}.\n`;
       
-      if (similarDesigns.length > 0) {
-        sketchPlan += `\n**Informed by ${similarDesigns.length} similar reference design(s)**\n`;
+      if (styleOverrideAnalysis) {
+        sketchPlan += `\n**Using user-provided style override reference**\n`;
+        sketchPlan += `Style reference: ${styleOverrideAnalysis.description}\n`;
+      } else if (similarDesigns.length > 0) {
+        sketchPlan += `\n**Informed by ${similarDesigns.length} similar reference design(s) from library**\n`;
       }
 
       // Generate image prompt
@@ -184,6 +235,10 @@ export async function registerRoutes(
       
       if (validatedData.customNotes) {
         imagePrompt += `Details: ${validatedData.customNotes}. `;
+      }
+
+      if (styleOverrideAnalysis) {
+        imagePrompt += `Reference style elements: ${styleOverrideAnalysis.styleElements.join(', ')}. `;
       }
 
       imagePrompt += `Style: Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles, pastel pink and green gemstones with gentle colored-pencil shading. Pure 2D drafting style, front view on white paper. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
@@ -204,7 +259,7 @@ export async function registerRoutes(
         sketchPlan,
         imagePrompt,
         generatedImageUrl,
-        usedReferences: similarDesigns.length
+        usedReferences: styleOverrideAnalysis ? 1 : similarDesigns.length
       });
     } catch (error: any) {
       console.error("Error generating design:", error);

@@ -70,19 +70,22 @@ export async function deleteReferenceImage(id: string): Promise<void> {
   }
 }
 
-export async function generateDesign(request: DesignRequest): Promise<DesignGenerationResponse> {
+export async function generateDesign(request: DesignRequest, styleOverride?: File): Promise<DesignGenerationResponse> {
+  const formData = new FormData();
+  formData.append('category', request.category);
+  formData.append('theme', request.theme);
+  formData.append('motifs', JSON.stringify(request.motifs));
+  formData.append('materialRatio', request.materialRatio);
+  if (request.customNotes) {
+    formData.append('customNotes', request.customNotes);
+  }
+  if (styleOverride) {
+    formData.append('styleOverride', styleOverride);
+  }
+
   const response = await fetch('/api/generate-design', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      category: request.category,
-      theme: request.theme,
-      motifs: request.motifs,
-      materialRatio: request.materialRatio,
-      customNotes: request.customNotes,
-    }),
+    body: formData,
   });
 
   if (!response.ok) {

@@ -53,6 +53,12 @@ export const designProjects = pgTable("design_projects", {
 export const insertDesignProjectSchema = createInsertSchema(designProjects).omit({
   id: true,
   createdAt: true,
+});
+
+// Schema for validating user input only (without generated fields)
+export const designProjectInputSchema = createInsertSchema(designProjects).omit({
+  id: true,
+  createdAt: true,
   sketchPlan: true,
   imagePrompt: true,
   generatedImageUrl: true,
