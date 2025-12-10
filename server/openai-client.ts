@@ -75,7 +75,7 @@ export async function generateEmbedding(text: string): Promise<number[]> {
   }
 }
 
-// Build context from design request and similar references
+// Build context from design request and similar references (for sketch plan)
 export function buildDesignContext(
   request: DesignContext,
   brandRules: string
@@ -104,6 +104,36 @@ export function buildDesignContext(
   }
 
   return context;
+}
+
+// Build a condensed prompt for DALL-E image generation (under 4000 chars)
+export function buildImagePrompt(request: DesignContext): string {
+  let prompt = `Jewellery design sketch of a ${request.category}, ${request.theme} style. `;
+  prompt += `Motifs: ${request.motifs.slice(0, 5).join(', ')}. `;
+  prompt += `Layout: ${request.materialRatio}. `;
+  
+  if (request.customNotes) {
+    const truncatedNotes = request.customNotes.slice(0, 200);
+    prompt += `Details: ${truncatedNotes}. `;
+  }
+
+  // Add condensed style inspiration from similar designs (just key elements)
+  if (request.similarDesigns && request.similarDesigns.length > 0) {
+    const keyElements: string[] = [];
+    request.similarDesigns.slice(0, 2).forEach(design => {
+      if (design.styleElements && design.styleElements.length > 0) {
+        keyElements.push(...design.styleElements.slice(0, 2));
+      }
+    });
+    if (keyElements.length > 0) {
+      prompt += `Inspired by: ${keyElements.slice(0, 4).join(', ')}. `;
+    }
+  }
+
+  // Core style instructions (always included)
+  prompt += `Style: Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles, pastel pink and green gemstones with gentle colored-pencil shading. Pure 2D drafting style, front view on white paper. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
+
+  return prompt;
 }
 
 // Generate jewellery sketch using DALL-E

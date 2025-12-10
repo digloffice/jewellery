@@ -9,6 +9,7 @@ import {
   generateEmbedding, 
   generateJewellerySketch,
   buildDesignContext,
+  buildImagePrompt,
   type DesignContext
 } from "./openai-client";
 import { addVector, searchSimilarVectors } from "./vector-store";
@@ -209,7 +210,7 @@ export async function registerRoutes(
 
       const fullContext = buildDesignContext(context, BRAND_RULES);
 
-      // Generate sketch plan
+      // Generate sketch plan (detailed, for display)
       let sketchPlan = `Create a design for a **${validatedData.category}** following the **${validatedData.theme}** theme.\n\n`;
       sketchPlan += `**Structure & Layout:**\n`;
       if (validatedData.category.toLowerCase().includes('necklace') || validatedData.category.toLowerCase().includes('choker')) {
@@ -227,21 +228,8 @@ export async function registerRoutes(
         sketchPlan += `\n**Informed by ${similarDesigns.length} similar reference design(s) from library**\n`;
       }
 
-      // Generate image prompt
-      let imagePrompt = `${fullContext}\n\nBased on the above context, create a jewellery design sketch:\n`;
-      imagePrompt += `Jewellery design sketch of a ${validatedData.category}, ${validatedData.theme} style. `;
-      imagePrompt += `Motifs: ${validatedData.motifs.join(', ')}. `;
-      imagePrompt += `Layout: ${validatedData.materialRatio}. `;
-      
-      if (validatedData.customNotes) {
-        imagePrompt += `Details: ${validatedData.customNotes}. `;
-      }
-
-      if (styleOverrideAnalysis) {
-        imagePrompt += `Reference style elements: ${styleOverrideAnalysis.styleElements.join(', ')}. `;
-      }
-
-      imagePrompt += `Style: Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles, pastel pink and green gemstones with gentle colored-pencil shading. Pure 2D drafting style, front view on white paper. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
+      // Generate condensed image prompt for DALL-E (under 4000 chars)
+      const imagePrompt = buildImagePrompt(context);
 
       // Generate the actual image using DALL-E
       const generatedImageUrl = await generateJewellerySketch(imagePrompt);
