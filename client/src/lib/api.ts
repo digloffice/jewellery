@@ -3,7 +3,9 @@ import { DesignRequest } from "./jewellery-logic";
 export interface ReferenceImage {
   id: string;
   filename: string;
-  analysis: {
+  filepath?: string;
+  imageUrl?: string;
+  analysis?: {
     description: string;
     styleElements: string[];
     motifs: string[];

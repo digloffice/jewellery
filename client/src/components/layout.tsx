@@ -1,7 +1,10 @@
 import { ReactNode } from "react";
-import { Sparkles, Diamond } from "lucide-react";
+import { Diamond } from "lucide-react";
+import { Link, useLocation } from "wouter";
 
 export function Layout({ children }: { children: ReactNode }) {
+  const [location] = useLocation();
+  
   return (
     <div className="min-h-screen flex flex-col font-sans bg-background text-foreground relative overflow-hidden">
       {/* Decorative background elements */}
@@ -11,18 +14,33 @@ export function Layout({ children }: { children: ReactNode }) {
 
       <header className="border-b border-border/40 bg-white/50 backdrop-blur-sm sticky top-0 z-50">
         <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20">
-              <Diamond className="w-4 h-4 text-primary" />
+          <Link href="/">
+            <div className="flex items-center gap-2 cursor-pointer">
+              <div className="w-8 h-8 bg-primary/10 rounded-full flex items-center justify-center border border-primary/20">
+                <Diamond className="w-4 h-4 text-primary" />
+              </div>
+              <h1 className="text-xl font-serif font-semibold text-foreground tracking-wide">
+                Jewellery<span className="text-primary">Design</span>Brain
+              </h1>
             </div>
-            <h1 className="text-xl font-serif font-semibold text-foreground tracking-wide">
-              Jewellery<span className="text-primary">Design</span>Brain
-            </h1>
-          </div>
-          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-muted-foreground">
-            <a href="#" className="hover:text-primary transition-colors">Archive</a>
-            <a href="#" className="hover:text-primary transition-colors">Collections</a>
-            <a href="#" className="hover:text-primary transition-colors">Settings</a>
+          </Link>
+          <nav className="flex items-center gap-6 text-sm font-medium">
+            <Link href="/">
+              <span 
+                className={`cursor-pointer transition-colors ${location === '/' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+                data-testid="nav-design-studio"
+              >
+                Design Studio
+              </span>
+            </Link>
+            <Link href="/references">
+              <span 
+                className={`cursor-pointer transition-colors ${location === '/references' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+                data-testid="nav-references"
+              >
+                Reference Library
+              </span>
+            </Link>
           </nav>
         </div>
       </header>

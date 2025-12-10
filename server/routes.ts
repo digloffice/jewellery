@@ -87,6 +87,8 @@ export async function registerRoutes(
       res.json({
         id: referenceImage.id,
         filename: referenceImage.filename,
+        filepath: referenceImage.filepath,
+        imageUrl: `/${referenceImage.filepath}`,
         analysis
       });
     } catch (error: any) {
@@ -99,7 +101,12 @@ export async function registerRoutes(
   app.get("/api/reference-images", async (req, res) => {
     try {
       const images = await storage.getAllReferenceImages();
-      res.json(images);
+      const imagesWithUrls = images.map(img => ({
+        ...img,
+        imageUrl: `/${img.filepath}`,
+        analysis: img.metadata
+      }));
+      res.json(imagesWithUrls);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
