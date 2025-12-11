@@ -13,7 +13,7 @@ import {
   designIterations
 } from "@shared/schema";
 import { db } from "./db";
-import { eq } from "drizzle-orm";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -118,9 +118,9 @@ export class DatabaseStorage implements IStorage {
       .select()
       .from(designIterations)
       .where(eq(designIterations.designProjectId, designProjectId))
-      .orderBy(designIterations.iterationNumber)
+      .orderBy(desc(designIterations.iterationNumber))
       .limit(1);
-    return result[result.length - 1];
+    return result[0];
   }
 }
 

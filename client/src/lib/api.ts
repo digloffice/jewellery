@@ -140,3 +140,39 @@ export async function importFromDrive(folderUrl: string): Promise<DriveImportRes
 
   return response.json();
 }
+
+export interface DesignIteration {
+  id: string;
+  designProjectId: string;
+  iterationNumber: number;
+  editPrompt: string;
+  sourceImageUrl: string;
+  resultImageUrl: string;
+}
+
+export async function editDesign(designId: string, editPrompt: string): Promise<DesignIteration> {
+  const response = await fetch(`/api/design-projects/${designId}/edit`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ editPrompt }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to edit design');
+  }
+
+  return response.json();
+}
+
+export async function getDesignIterations(designId: string): Promise<DesignIteration[]> {
+  const response = await fetch(`/api/design-projects/${designId}/iterations`);
+  
+  if (!response.ok) {
+    throw new Error('Failed to fetch design iterations');
+  }
+
+  return response.json();
+}
