@@ -172,44 +172,25 @@ export function buildImagePrompt(request: DesignContext): string {
     }
   }
 
-  const prompt = `CRITICAL INSTRUCTION — READ FIRST:
->>> Output ONLY ONE image — a single front-view sketch. Do NOT include side views, small sketches, detail views, or secondary images. <<<
+  const prompt = `Create a single jewellery design sketch: ${request.category}, ${request.theme} style.
 
-Use the following user inputs to design one jewellery piece.
-If any field is missing, "any", or "no preference", make a balanced, commercial, wearable design that fits the rest of the brief.
-
-- Jewellery Category: ${request.category}
-- Price Range / Budget: ${request.materialRatio}
-- Theme (Occasion): ${request.theme}
-- Gemstones & Colours: ${request.stones && request.stones.length > 0 ? request.stones.join(", ") : "Designer's choice based on theme"}
-Show gemstones as shaded shapes / labels, not photo-realistic texture.
-- Specific Motifs: ${request.motifs.slice(0, 5).join(", ")}
-- Additional Remarks / Special Instructions: ${request.customNotes || "None"}
-
+Design specifications:
+- Category: ${request.category}
+- Price Range: ${request.materialRatio}
+- Theme: ${request.theme}
+- Gemstones: ${request.stones && request.stones.length > 0 ? request.stones.join(", ") : "Designer's choice"}
+- Motifs: ${request.motifs.slice(0, 5).join(", ")}
+${request.customNotes ? `- Notes: ${request.customNotes}` : ""}
 ${styleInspiration}
 
-OUTPUT STYLE & COMPOSITION GUIDELINES:
-
-View & Framing:
-- Show the jewellery clearly from the front view, centered on the page.
-- For necklaces/sets: include a clear layout of the full piece (no human neck or body, only the jewellery outline).
-
-Line & Sketch Style:
-- Fine, precise designer-style sketch: clean, controlled line art, light shading.
-- Use simple indications for gemstones (ovals, rounds, squares) and label key stones (e.g., "emerald", "polki", "ruby", "pearl drop").
-- Avoid painterly shading, gradients, or photo-realism. This is a concept sketch, not a rendered product photo.
-- Thin clean pencil outlines in soft brown/gold tones.
-
-Annotations:
-- Add tiny designer notes near the sketch like: "pearl piroi", "kundan cluster", "emerald drop", "textured gold plate", "openable hinge".
-- Labels should be in clear, simple print-style handwriting using black ink. NOT cursive.
-- Keep annotations neat and minimal to preserve the clean look.
-
-Background & Environment:
-- Strictly plain white background, like blank sketchbook paper.
-- No props, no hands, no faces, no bust stands, no shadows, no branding, no text other than small design notes.
-
-Create one high-resolution, hand-drawn style jewellery design sketch on clean white paper with pure white background, precisely reflecting the chosen category, price range, theme, gemstones, and motifs. Keep the look professional, minimal, and suitable for a jewellery designer's catalog or client presentation.`;
+Style requirements:
+- One front-view sketch only, centered on pure white background
+- Fine pencil line art with soft brown/gold outlines
+- Gemstones shown as simple shaded shapes (ovals, rounds, pears)
+- Clean, legible labels in English pointing to each stone type: "Ruby", "Emerald", "Polki", "Pearl", "Sapphire"
+- Labels must be readable English words, not decorative or stylized text
+- No human body, no props, no shadows, no decorative borders
+- Professional jewellery designer catalog style`;
 
   return prompt;
 }
