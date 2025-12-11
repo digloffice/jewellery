@@ -206,16 +206,20 @@ export function buildImagePrompt(request: DesignContext): string {
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
-  const prompt = `A beautiful hand-drawn jewellery design sketch of a traditional Indian ${request.category}. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones.${motifInspiration}
+  const prompt = `FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indian ${request.category}. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones.${motifInspiration}
 
-EXACT ARTISTIC STYLE TO MATCH:
+CRITICAL REQUIREMENTS:
+- VIEW: Flat front-view orthographic illustration, NOT at an angle, NOT photographed on a surface
+- BACKGROUND: Pure solid white background (#FFFFFF), NO aged paper, NO texture, NO shadows, NO surface
+- NO signatures, NO watermarks, NO artist names, NO dates anywhere in the image
+
+ARTISTIC STYLE:
 - Lines: ${styleDetails.lineStyle}
 - Coloring: ${styleDetails.coloringTechnique}
 - Gemstones: ${styleDetails.gemstoneRendering}
-- Background: ${styleDetails.backgroundStyle}
-- Labels: ${styleDetails.labelStyle} - pointing ONLY to gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
+- Labels: Cursive brown handwriting with thin pointing lines - ONLY label gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
 
-Do not write any price, theme, occasion, or category text. Only label the gemstones. Professional jewellery designer catalog illustration style.${request.customNotes ? ` ${request.customNotes}` : ""}`;
+Professional jewellery designer catalog illustration. Do NOT include any text for price, theme, occasion, category, or designer signature.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
