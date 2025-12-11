@@ -29,13 +29,15 @@ import {
   Image as ImageIcon,
   Database,
   Sparkles,
-  Folder
+  Folder,
+  RefreshCw
 } from "lucide-react";
 import { 
   getReferenceImages, 
   uploadReferenceImage, 
   deleteReferenceImage, 
   importFromDrive,
+  reembedAllReferences,
   THEME_CODES,
   type ReferenceImage 
 } from "@/lib/api";
@@ -54,6 +56,7 @@ export default function References() {
   const [driveTheme, setDriveTheme] = useState<string>("");
   const [selectedReference, setSelectedReference] = useState<ReferenceImage | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
+  const [isReembedding, setIsReembedding] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -219,6 +222,26 @@ export default function References() {
     return THEME_CODES.find(t => t.code === code)?.name || code;
   };
 
+  const handleReembed = async () => {
+    setIsReembedding(true);
+    try {
+      const result = await reembedAllReferences();
+      toast({
+        title: "Re-embedding Complete",
+        description: `Successfully re-embedded ${result.success} of ${result.total} images with enhanced style metadata.`,
+      });
+      await loadReferences();
+    } catch (error: any) {
+      toast({
+        title: "Re-embedding Failed",
+        description: error.message || "Failed to re-embed reference images.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsReembedding(false);
+    }
+  };
+
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-8">
@@ -333,6 +356,21 @@ export default function References() {
                 </DialogFooter>
               </DialogContent>
             </Dialog>
+
+            <Button
+              variant="outline"
+              className="gap-2"
+              onClick={handleReembed}
+              disabled={isUploading || isDriveImporting || isReembedding || references.length === 0}
+              data-testid="button-reembed-all"
+            >
+              {isReembedding ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <RefreshCw className="w-4 h-4" />
+              )}
+              Re-embed All
+            </Button>
           </div>
         </div>
 

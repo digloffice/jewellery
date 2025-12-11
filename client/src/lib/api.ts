@@ -192,3 +192,23 @@ export async function getDesignIterations(designId: string): Promise<DesignItera
 
   return response.json();
 }
+
+export interface ReembedResult {
+  message: string;
+  total: number;
+  success: number;
+  failed: number;
+}
+
+export async function reembedAllReferences(): Promise<ReembedResult> {
+  const response = await fetch('/api/reembed-references', {
+    method: 'POST',
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to re-embed references');
+  }
+
+  return response.json();
+}

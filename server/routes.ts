@@ -1,6 +1,9 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { db } from "./db";
+import { referenceImages } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs/promises";
@@ -159,11 +162,12 @@ export async function registerRoutes(
     }
   });
 
-  // Get all reference images
+  // Get all reference images (exclude large embedding data for faster loading)
   app.get("/api/reference-images", async (req, res) => {
     try {
       const images = await storage.getAllReferenceImages();
-      const imagesWithUrls = images.map(img => ({
+      // Exclude embedding field to speed up response - embeddings are only used server-side
+      const imagesWithUrls = images.map(({ embedding, ...img }) => ({
         ...img,
         imageUrl: `/${img.filepath}`,
         analysis: img.metadata
@@ -470,7 +474,7 @@ export async function registerRoutes(
     }
   });
 
-  // Re-embed all reference images with Google multimodal embeddings
+  // Re-analyze and re-embed all reference images with enhanced style metadata
   app.post("/api/reembed-references", async (req, res) => {
     try {
       // Get all reference images
@@ -480,23 +484,37 @@ export async function registerRoutes(
         return res.json({ message: "No reference images to re-embed", total: 0, success: 0, failed: 0 });
       }
 
-      // Clear existing vectors (old OpenAI embeddings)
+      // Clear existing vectors
       await clearVectorStore();
 
       const results: { id: string; filename: string; success: boolean; error?: string }[] = [];
 
-      // Re-embed each image with Google multimodal embeddings
+      // Re-analyze and re-embed each image with enhanced style extraction
       for (const image of images) {
         try {
           // Read the image file
           const fileBuffer = await fs.readFile(image.filepath);
           const base64Image = fileBuffer.toString('base64');
 
-          // Generate new embedding with Google multimodalembedding@001
+          // Re-analyze image with enhanced style metadata extraction
+          const analysis = await analyzeReferenceImage(base64Image);
+          
+          // Generate new embedding from the analysis description
           const embedding = await generateImageEmbedding(base64Image);
 
-          // Update vector store
-          await addVector(image.id, embedding, image.metadata);
+          // Merge new analysis with existing themeCode to preserve it
+          const updatedMetadata = { ...analysis, themeCode: image.themeCode };
+
+          // Update the reference image metadata in database
+          await db.update(referenceImages)
+            .set({ 
+              metadata: updatedMetadata,
+              embedding: embedding as any
+            })
+            .where(eq(referenceImages.id, image.id));
+
+          // Update vector store with enhanced metadata (consistent with DB)
+          await addVector(image.id, embedding, updatedMetadata);
 
           results.push({ id: image.id, filename: image.filename, success: true });
         } catch (error: any) {
@@ -509,7 +527,7 @@ export async function registerRoutes(
       const failCount = results.filter(r => !r.success).length;
 
       res.json({
-        message: "Re-embedding complete",
+        message: "Re-embedding complete with enhanced style metadata",
         total: images.length,
         success: successCount,
         failed: failCount,
