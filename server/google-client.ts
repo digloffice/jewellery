@@ -217,7 +217,7 @@ export async function generateJewellerySketch(prompt: string): Promise<string> {
   try {
     // Use Imagen 4 for significantly improved text rendering
     const response = await ai.models.generateImages({
-      model: "imagen-4.0-generate-preview-05-20",
+      model: "imagen-4.0-generate-001",
       prompt: prompt,
       config: {
         numberOfImages: 1,
