@@ -226,3 +226,78 @@ export async function generateJewellerySketch(prompt: string): Promise<string> {
     throw new Error(`Failed to generate image with Gemini: ${error.message}`);
   }
 }
+
+// Edit an existing jewellery sketch using Gemini image-to-image
+export async function editJewellerySketch(sourceImagePath: string, editPrompt: string): Promise<string> {
+  try {
+    // Read the source image from disk
+    const fullPath = sourceImagePath.startsWith('/uploads/') 
+      ? path.join('.', sourceImagePath) 
+      : sourceImagePath;
+    
+    if (!fs.existsSync(fullPath)) {
+      throw new Error(`Source image not found: ${fullPath}`);
+    }
+    
+    const imageBuffer = fs.readFileSync(fullPath);
+    const base64Image = imageBuffer.toString('base64');
+    
+    // Build the edit prompt with style preservation
+    const fullPrompt = `You are editing an existing jewellery design sketch. 
+Keep the same artistic style: Traditional Indian jewellery design sketch on aged cream/beige paper, thin clean pencil outlines in soft brown, white polki stones, pastel colored gemstones, handwritten stone labels.
+
+EDIT REQUEST: ${editPrompt}
+
+Apply the requested changes while maintaining the overall design aesthetic and style. Keep the stone labels updated if stones change.`;
+
+    // Use Gemini with the source image and edit instructions
+    const response = await ai.models.generateContent({
+      model: "gemini-2.0-flash-exp",
+      contents: [
+        { 
+          role: "user", 
+          parts: [
+            {
+              inlineData: {
+                data: base64Image,
+                mimeType: "image/png",
+              },
+            },
+            { text: fullPrompt }
+          ] 
+        }
+      ],
+      config: {
+        responseModalities: ["TEXT", "IMAGE"],
+      },
+    });
+
+    const candidates = response.candidates;
+    if (!candidates || candidates.length === 0) {
+      throw new Error("No response candidates from Gemini");
+    }
+
+    const content = candidates[0].content;
+    if (!content || !content.parts) {
+      throw new Error("No content parts in Gemini response");
+    }
+
+    // Find the image part in the response
+    for (const part of content.parts) {
+      if (part.inlineData && part.inlineData.data) {
+        const timestamp = Date.now();
+        const filename = `edited_${timestamp}.png`;
+        const filepath = path.join("uploads", filename);
+        
+        const imageData = Buffer.from(part.inlineData.data, "base64");
+        fs.writeFileSync(filepath, imageData);
+        
+        return `/uploads/${filename}`;
+      }
+    }
+
+    throw new Error("No image data in Gemini edit response");
+  } catch (error: any) {
+    throw new Error(`Failed to edit image with Gemini: ${error.message}`);
+  }
+}

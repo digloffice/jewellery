@@ -9,6 +9,7 @@ import {
   generateTextEmbedding,
   generateImageEmbedding,
   generateJewellerySketch,
+  editJewellerySketch,
   buildDesignContext,
   buildImagePrompt,
   type DesignContext
@@ -318,6 +319,68 @@ export async function registerRoutes(
       }
 
       res.json(project);
+    } catch (error: any) {
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Edit a design - create new iteration with edits
+  app.post("/api/design-projects/:id/edit", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { editPrompt } = req.body;
+
+      if (!editPrompt || typeof editPrompt !== 'string' || editPrompt.trim().length === 0) {
+        return res.status(400).json({ error: "Edit prompt is required" });
+      }
+
+      // Get the design project
+      const project = await storage.getDesignProject(id);
+      if (!project) {
+        return res.status(404).json({ error: "Design project not found" });
+      }
+
+      // Get the latest iteration or use original image
+      const iterations = await storage.getDesignIterations(id);
+      const sourceImageUrl = iterations.length > 0 
+        ? iterations[iterations.length - 1].resultImageUrl 
+        : project.generatedImageUrl;
+
+      if (!sourceImageUrl) {
+        return res.status(400).json({ error: "No source image available for editing" });
+      }
+
+      // Generate edited image
+      const editedImageUrl = await editJewellerySketch(sourceImageUrl, editPrompt.trim());
+
+      // Save the iteration
+      const iteration = await storage.createDesignIteration({
+        designProjectId: id,
+        iterationNumber: iterations.length + 1,
+        editPrompt: editPrompt.trim(),
+        sourceImageUrl,
+        resultImageUrl: editedImageUrl,
+      });
+
+      res.json({
+        id: iteration.id,
+        iterationNumber: iteration.iterationNumber,
+        editPrompt: iteration.editPrompt,
+        sourceImageUrl: iteration.sourceImageUrl,
+        resultImageUrl: iteration.resultImageUrl,
+      });
+    } catch (error: any) {
+      console.error("Error editing design:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get design iterations
+  app.get("/api/design-projects/:id/iterations", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const iterations = await storage.getDesignIterations(id);
+      res.json(iterations);
     } catch (error: any) {
       res.status(500).json({ error: error.message });
     }
