@@ -174,11 +174,11 @@ export function buildImagePrompt(request: DesignContext): string {
   }
 
   // Core style instructions (always included)
-  prompt += `Style: Traditional Indian jewellery design sketch on aged cream/beige paper. `;
+  prompt += `Style: Traditional Indian jewellery design sketch on a clean white background. `;
   prompt += `Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles with faceted appearance, pastel pink rubies and vibrant green emeralds/carved emeralds with gentle colored-pencil shading. `;
   prompt += `IMPORTANT: Include handwritten stone labels with thin lines pointing to each stone type used in the design (examples: "Polki", "Carved Emerald", "Ruby", "Pearl Drop", "Emerald Bead", "Jadai"). `;
-  prompt += `Labels should be in elegant cursive handwriting style placed around the edges of the design. `;
-  prompt += `Pure 2D drafting style, front view. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
+  prompt += `Labels should be in clear, simple handwriting style using black ink/font, placed around the edges of the design. NOT cursive - use clean, legible print-style handwriting. `;
+  prompt += `Pure 2D drafting style, front view. No dark outlines on jewellery, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch on white paper.`;
 
   return prompt;
 }
@@ -244,11 +244,11 @@ export async function editJewellerySketch(sourceImagePath: string, editPrompt: s
     
     // Build the edit prompt with style preservation
     const fullPrompt = `You are editing an existing jewellery design sketch. 
-Keep the same artistic style: Traditional Indian jewellery design sketch on aged cream/beige paper, thin clean pencil outlines in soft brown, white polki stones, pastel colored gemstones, handwritten stone labels.
+Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown, white polki stones, pastel colored gemstones, with stone labels in clear simple handwriting using black ink (NOT cursive).
 
 EDIT REQUEST: ${editPrompt}
 
-Apply the requested changes while maintaining the overall design aesthetic and style. Keep the stone labels updated if stones change.`;
+Apply the requested changes while maintaining the overall design aesthetic and style. Keep the stone labels updated if stones change. Labels must use clear, legible print-style handwriting in black.`;
 
     // Use Gemini with the source image and edit instructions
     const response = await ai.models.generateContent({
