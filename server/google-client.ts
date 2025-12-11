@@ -175,39 +175,7 @@ export function buildImagePrompt(request: DesignContext): string {
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
-  const prompt = `Create a traditional Indian jewellery design sketch of a ${request.category}.
-
-DESIGN BRIEF:
-- Theme/Occasion: ${request.theme}
-- Price segment: ${request.materialRatio}
-- Decorative motifs: ${motifsList.join(", ")}
-- Gemstones: ${stonesList.join(", ")}
-${request.customNotes ? `- Special instructions: ${request.customNotes}` : ""}
-${styleInspiration}
-
-ARTISTIC STYLE (Very Important):
-- Traditional jewellery designer's hand-drawn sketch on pure white background
-- Fine pencil linework with soft watercolor shading for gemstones
-- Polki stones: irregular white/cream shapes with subtle facets
-- Colored stones: soft watercolor fills (green for emerald, red for ruby, blue for sapphire)
-- Gold areas: warm golden-brown pencil shading with fine detail work
-
-HANDWRITTEN LABELS (Follow exactly):
-- Add thin pencil lines pointing to the gemstones with cursive handwritten labels
-- Use brown/sepia pencil color for labels
-- IMPORTANT: Label each stone type ONLY ONCE, pointing to the correct colored stone:
-${stonesList.includes("Emerald") || stonesList.includes("Carved Emerald") ? "  - Write 'Emerald' pointing to a GREEN stone only" : ""}
-${stonesList.includes("Ruby") || stonesList.includes("Rubies") ? "  - Write 'Ruby' pointing to a RED/PINK stone only" : ""}
-${stonesList.includes("Sapphires") || stonesList.includes("Sapphire") ? "  - Write 'Sapphire' pointing to a BLUE stone only" : ""}
-${stonesList.includes("Polki") ? "  - Write 'Polki' pointing to a WHITE/CREAM irregular diamond only" : ""}
-${stonesList.includes("Pearl") || stonesList.includes("Pearl Drop") ? "  - Write 'Pearl' pointing to a WHITE round/drop pearl only" : ""}
-- Do NOT repeat the same label multiple times
-- Do NOT label gold metalwork as a gemstone
-
-COMPOSITION:
-- Single front-view sketch, centered on pure white background
-- Clean white paper, no texture, no aging effects
-- No human body, no mannequin, no modern text or logos`;
+  const prompt = `A beautiful hand-drawn jewellery design sketch of a traditional Indian ${request.category} on pure white background. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones. ${request.theme} style, ${request.materialRatio} segment. Fine pencil linework with soft watercolor coloring. Gold areas in warm brown tones. Small cursive handwritten labels in brown ink pointing to each gemstone: ${stonesList.map(s => `"${s}"`).join(", ")}. Professional jewellery designer catalog illustration style. Clean white paper background with no other text or decorations.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
