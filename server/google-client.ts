@@ -19,6 +19,7 @@ export interface DesignContext {
   category: string;
   theme: string;
   motifs: string[];
+  stones: string[];
   materialRatio: string;
   customNotes?: string;
   similarDesigns?: VisionAnalysisResult[];
@@ -149,6 +150,9 @@ export function buildDesignContext(
 export function buildImagePrompt(request: DesignContext): string {
   let prompt = `Jewellery design sketch of a ${request.category}, ${request.theme} style. `;
   prompt += `Motifs: ${request.motifs.slice(0, 5).join(", ")}. `;
+  if (request.stones && request.stones.length > 0) {
+    prompt += `Stones to use: ${request.stones.join(", ")}. `;
+  }
   prompt += `Layout: ${request.materialRatio}. `;
 
   if (request.customNotes) {

@@ -205,6 +205,12 @@ export async function registerRoutes(
       } catch {
         motifs = [];
       }
+      let stones: string[] = [];
+      try {
+        stones = req.body.stones ? JSON.parse(req.body.stones) : [];
+      } catch {
+        stones = [];
+      }
       const materialRatio = req.body.materialRatio;
       const customNotes = req.body.customNotes || undefined;
       const styleOverrideFile = req.file;
@@ -213,6 +219,7 @@ export async function registerRoutes(
         category,
         theme,
         motifs,
+        stones,
         materialRatio,
         customNotes
       });
@@ -237,6 +244,7 @@ export async function registerRoutes(
         category: validatedData.category,
         theme: validatedData.theme,
         motifs: validatedData.motifs,
+        stones: validatedData.stones || [],
         materialRatio: validatedData.materialRatio,
         customNotes: validatedData.customNotes ?? undefined,
         similarDesigns: styleOverrideAnalysis ? [styleOverrideAnalysis] : similarDesigns

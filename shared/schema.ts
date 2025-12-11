@@ -41,6 +41,7 @@ export const designProjects = pgTable("design_projects", {
   category: text("category").notNull(),
   theme: text("theme").notNull(),
   motifs: text("motifs").array().notNull(),
+  stones: text("stones").array(),
   materialRatio: text("material_ratio").notNull(),
   customNotes: text("custom_notes"),
   referenceImageIds: text("reference_image_ids").array(), // links to reference images

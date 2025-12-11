@@ -75,6 +75,7 @@ export async function generateDesign(request: DesignRequest, styleOverride?: Fil
   formData.append('category', request.category);
   formData.append('theme', request.theme);
   formData.append('motifs', JSON.stringify(request.motifs));
+  formData.append('stones', JSON.stringify(request.stones));
   formData.append('materialRatio', request.materialRatio);
   if (request.customNotes) {
     formData.append('customNotes', request.customNotes);

@@ -2,6 +2,7 @@ export type DesignRequest = {
   category: string;
   theme: string;
   motifs: string[];
+  stones: string[];
   materialRatio: string;
   customNotes?: string;
   referenceImage?: string;
@@ -113,9 +114,13 @@ export const MATERIAL_RATIOS = [
   "50-55% Gold (High-value sets)"
 ];
 
-export const STONE_PREFERENCES = [
-  "Emerald", "Ruby", "Sapphire", "Pink Tourmaline", 
-  "Navratna", "Amethyst", "Polki-intensive layouts"
+export const STONES = [
+  "Emerald",
+  "Rubies", 
+  "Sapphires",
+  "Pink Tourmaline",
+  "Navratna",
+  "Amethyst"
 ];
 
 export const PRICE_RANGES = [

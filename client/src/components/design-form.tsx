@@ -27,7 +27,8 @@ import {
   CATEGORIES, 
   THEMES, 
   MOTIF_GROUPS,
-  MATERIAL_RATIOS, 
+  MATERIAL_RATIOS,
+  STONES,
   DesignRequest,
   getThemePromptValue
 } from "@/lib/jewellery-logic";
@@ -39,6 +40,7 @@ const formSchema = z.object({
   theme: z.string().min(1, "Please select a theme"),
   customTheme: z.string().optional(),
   motifs: z.array(z.string()).min(1, "Select at least one motif"),
+  stones: z.array(z.string()).min(1, "Select at least one stone type"),
   materialRatio: z.string().min(1, "Please select a material ratio"),
   customMaterialRatio: z.string().optional(),
   customNotes: z.string().optional(),
@@ -66,6 +68,7 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
       theme: "",
       customTheme: "",
       motifs: [],
+      stones: [],
       materialRatio: "",
       customMaterialRatio: "",
       customNotes: "",
@@ -111,6 +114,7 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
       category: values.category === "Other" ? values.customCategory || "Custom Category" : values.category,
       theme: themeValue,
       motifs: values.motifs,
+      stones: values.stones,
       materialRatio: values.materialRatio === "Other" ? values.customMaterialRatio || "Custom Ratio" : values.materialRatio,
       customNotes: values.customNotes
     };
@@ -290,6 +294,54 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                           ))}
                         </div>
                       </div>
+                    ))}
+                  </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="stones"
+              render={() => (
+                <FormItem>
+                  <FormLabel className="font-serif text-lg mb-2 block">Stones</FormLabel>
+                  <div className="grid grid-cols-2 gap-2 p-3 border border-border/40 rounded-md bg-white/40">
+                    {STONES.map((stone) => (
+                      <FormField
+                        key={stone}
+                        control={form.control}
+                        name="stones"
+                        render={({ field }) => {
+                          return (
+                            <FormItem
+                              key={stone}
+                              className="flex flex-row items-start space-x-2 space-y-0 rounded-md border border-transparent hover:bg-secondary/20 p-2 transition-colors cursor-pointer"
+                            >
+                              <FormControl>
+                                <Checkbox
+                                  checked={field.value?.includes(stone)}
+                                  onCheckedChange={(checked) => {
+                                    return checked
+                                      ? field.onChange([...field.value, stone])
+                                      : field.onChange(
+                                          field.value?.filter(
+                                            (value) => value !== stone
+                                          )
+                                        );
+                                  }}
+                                  className="border-primary/40 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                  data-testid={`checkbox-stone-${stone.toLowerCase().replace(/\s+/g, '-')}`}
+                                />
+                              </FormControl>
+                              <FormLabel className="font-normal cursor-pointer text-sm">
+                                {stone}
+                              </FormLabel>
+                            </FormItem>
+                          );
+                        }}
+                      />
                     ))}
                   </div>
                   <FormMessage />
