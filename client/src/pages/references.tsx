@@ -51,6 +51,7 @@ export default function References() {
   const [driveFolderUrl, setDriveFolderUrl] = useState("");
   const [selectedTheme, setSelectedTheme] = useState<string>("all");
   const [uploadTheme, setUploadTheme] = useState<string>("");
+  const [driveTheme, setDriveTheme] = useState<string>("");
   const [selectedReference, setSelectedReference] = useState<ReferenceImage | null>(null);
   const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const { toast } = useToast();
@@ -152,9 +153,18 @@ export default function References() {
       return;
     }
 
+    if (!driveTheme) {
+      toast({
+        title: "Missing Theme",
+        description: "Please select a theme folder.",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsDriveImporting(true);
     try {
-      const result = await importFromDrive(driveFolderUrl);
+      const result = await importFromDrive(driveFolderUrl, driveTheme);
       
       if (result.success > 0) {
         await loadReferences();
@@ -174,6 +184,7 @@ export default function References() {
       
       setDriveDialogOpen(false);
       setDriveFolderUrl("");
+      setDriveTheme("");
     } catch (error: any) {
       toast({
         title: "Import Failed",
@@ -274,6 +285,22 @@ export default function References() {
                     disabled={isDriveImporting}
                     data-testid="input-drive-url"
                   />
+                  <Select value={driveTheme} onValueChange={setDriveTheme} disabled={isDriveImporting}>
+                    <SelectTrigger data-testid="select-drive-theme">
+                      <SelectValue placeholder="Select theme folder..." />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {THEME_CODES.map((theme) => (
+                        <SelectItem key={theme.code} value={theme.code}>
+                          <span className="flex items-center gap-2">
+                            <Folder className="w-4 h-4" />
+                            <span className="font-medium">{theme.code}</span>
+                            <span className="text-muted-foreground">- {theme.name}</span>
+                          </span>
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   {isDriveImporting && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Loader2 className="w-4 h-4 animate-spin" />
@@ -291,7 +318,7 @@ export default function References() {
                   </Button>
                   <Button
                     onClick={handleDriveImport}
-                    disabled={isDriveImporting || !driveFolderUrl.trim()}
+                    disabled={isDriveImporting || !driveFolderUrl.trim() || !driveTheme}
                     data-testid="button-start-import"
                   >
                     {isDriveImporting ? (

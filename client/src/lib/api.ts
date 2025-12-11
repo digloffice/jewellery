@@ -140,13 +140,13 @@ export interface DriveImportResult {
   results: { filename: string; success: boolean; error?: string }[];
 }
 
-export async function importFromDrive(folderUrl: string): Promise<DriveImportResult> {
+export async function importFromDrive(folderUrl: string, themeCode?: string): Promise<DriveImportResult> {
   const response = await fetch('/api/import-from-drive', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
     },
-    body: JSON.stringify({ folderUrl }),
+    body: JSON.stringify({ folderUrl, themeCode }),
   });
 
   if (!response.ok) {

@@ -403,7 +403,7 @@ export async function registerRoutes(
         return res.status(400).json({ error: parseResult.error.errors[0]?.message || "Invalid request" });
       }
       
-      const { folderUrl } = parseResult.data;
+      const { folderUrl, themeCode } = parseResult.data;
 
       // Extract folder ID from URL
       const folderId = extractFolderId(folderUrl);
@@ -441,10 +441,11 @@ export async function registerRoutes(
             filepath: uploadPath,
             metadata: analysis,
             embedding: embedding as any,
+            themeCode: themeCode,
           });
 
-          // Add to vector store for similarity search
-          await addVector(referenceImage.id, embedding, analysis);
+          // Add to vector store for similarity search (include themeCode in metadata)
+          await addVector(referenceImage.id, embedding, { ...analysis, themeCode });
 
           results.push({ filename: file.name, success: true });
         } catch (error: any) {

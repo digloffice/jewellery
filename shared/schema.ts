@@ -106,6 +106,7 @@ export type DesignIteration = typeof designIterations.$inferSelect;
 // Google Drive import request schema
 export const driveImportRequestSchema = z.object({
   folderUrl: z.string().min(1, "Folder URL is required"),
+  themeCode: z.string().optional(),
 });
 
 export type DriveImportRequest = z.infer<typeof driveImportRequestSchema>;
