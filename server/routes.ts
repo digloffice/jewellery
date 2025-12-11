@@ -121,6 +121,8 @@ export async function registerRoutes(
         return res.status(400).json({ error: "No image file uploaded" });
       }
 
+      const themeCode = req.body.themeCode || null;
+
       // Read the uploaded file as base64
       const fileBuffer = await fs.readFile(req.file.path);
       const base64Image = fileBuffer.toString('base64');
@@ -131,21 +133,23 @@ export async function registerRoutes(
       // Generate multimodal embedding for similarity search (using image directly)
       const embedding = await generateImageEmbedding(base64Image);
 
-      // Store in database
+      // Store in database with theme code
       const referenceImage = await storage.createReferenceImage({
         filename: req.file.originalname,
         filepath: req.file.path,
+        themeCode,
         metadata: analysis,
         embedding: embedding as any,
       });
 
-      // Add to vector store for similarity search
-      await addVector(referenceImage.id, embedding, analysis);
+      // Add to vector store for similarity search (include themeCode in metadata)
+      await addVector(referenceImage.id, embedding, { ...analysis, themeCode });
 
       res.json({
         id: referenceImage.id,
         filename: referenceImage.filename,
         filepath: referenceImage.filepath,
+        themeCode: referenceImage.themeCode,
         imageUrl: `/${referenceImage.filepath}`,
         analysis
       });
@@ -228,15 +232,29 @@ export async function registerRoutes(
       let similarDesigns: any[] = [];
       let styleOverrideAnalysis: any = null;
 
+      // Extract theme code from theme name for filtering (e.g., "WRO" from "Wearable Occasional")
+      const themeToCode: Record<string, string> = {
+        "Wearable Daily": "WRD",
+        "Wearable Occasional": "WRO",
+        "Collectable Occasional": "CLO",
+        "Solitaire Daily": "SOD",
+        "Solitaire Occasional": "SOO",
+        "Solitaire Premium": "SOP",
+        "Bridal Classic": "BRC",
+        "Bridal Premium": "BRP",
+        "Bridal Unique": "BRU"
+      };
+      const themeCode = themeToCode[validatedData.theme] || null;
+
       // If style override is provided, analyze it and use it as the primary style reference
       if (styleOverrideFile) {
         const base64Image = styleOverrideFile.buffer.toString('base64');
         styleOverrideAnalysis = await analyzeReferenceImage(base64Image);
       } else {
-        // Otherwise, search for similar designs from Reference Library
+        // Otherwise, search for similar designs from Reference Library (filtered by theme)
         const queryText = `${validatedData.category} ${validatedData.theme} ${validatedData.motifs.join(' ')} ${validatedData.customNotes || ''}`;
         const queryEmbedding = await generateTextEmbedding(queryText);
-        const similarResults = await searchSimilarVectors(queryEmbedding, 3);
+        const similarResults = await searchSimilarVectors(queryEmbedding, 3, themeCode || undefined);
         similarDesigns = similarResults.map(result => result.metadata);
       }
 
