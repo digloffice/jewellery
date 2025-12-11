@@ -170,7 +170,11 @@ export function buildImagePrompt(request: DesignContext): string {
   }
 
   // Core style instructions (always included)
-  prompt += `Style: Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles, pastel pink and green gemstones with gentle colored-pencil shading. Pure 2D drafting style, front view on white paper. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
+  prompt += `Style: Traditional Indian jewellery design sketch on aged cream/beige paper. `;
+  prompt += `Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles with faceted appearance, pastel pink rubies and vibrant green emeralds/carved emeralds with gentle colored-pencil shading. `;
+  prompt += `IMPORTANT: Include handwritten stone labels with thin lines pointing to each stone type used in the design (examples: "Polki", "Carved Emerald", "Ruby", "Pearl Drop", "Emerald Bead", "Jadai"). `;
+  prompt += `Labels should be in elegant cursive handwriting style placed around the edges of the design. `;
+  prompt += `Pure 2D drafting style, front view. No dark outlines, no black lines, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch.`;
 
   return prompt;
 }
