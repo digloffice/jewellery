@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { Layout } from "@/components/layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +14,13 @@ import {
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { 
   Upload, 
   FolderOpen, 
@@ -20,13 +29,14 @@ import {
   Image as ImageIcon,
   Database,
   Sparkles,
-  X
+  Folder
 } from "lucide-react";
 import { 
   getReferenceImages, 
   uploadReferenceImage, 
   deleteReferenceImage, 
   importFromDrive,
+  THEME_CODES,
   type ReferenceImage 
 } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
@@ -37,8 +47,12 @@ export default function References() {
   const [isUploading, setIsUploading] = useState(false);
   const [isDriveImporting, setIsDriveImporting] = useState(false);
   const [driveDialogOpen, setDriveDialogOpen] = useState(false);
+  const [uploadDialogOpen, setUploadDialogOpen] = useState(false);
   const [driveFolderUrl, setDriveFolderUrl] = useState("");
+  const [selectedTheme, setSelectedTheme] = useState<string>("all");
+  const [uploadTheme, setUploadTheme] = useState<string>("");
   const [selectedReference, setSelectedReference] = useState<ReferenceImage | null>(null);
+  const [pendingFiles, setPendingFiles] = useState<File[]>([]);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -61,22 +75,48 @@ export default function References() {
     }
   };
 
-  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+  const filteredReferences = useMemo(() => {
+    if (selectedTheme === "all") return references;
+    if (selectedTheme === "untagged") return references.filter(r => !r.themeCode);
+    return references.filter(r => r.themeCode === selectedTheme);
+  }, [references, selectedTheme]);
+
+  const themeCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: references.length, untagged: 0 };
+    THEME_CODES.forEach(t => counts[t.code] = 0);
+    references.forEach(r => {
+      if (r.themeCode) {
+        counts[r.themeCode] = (counts[r.themeCode] || 0) + 1;
+      } else {
+        counts.untagged++;
+      }
+    });
+    return counts;
+  }, [references]);
+
+  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
+    setPendingFiles(Array.from(files));
+    setUploadDialogOpen(true);
+    event.target.value = '';
+  };
 
+  const handleUploadConfirm = async () => {
+    if (pendingFiles.length === 0) return;
+    
     setIsUploading(true);
     let successCount = 0;
     let failCount = 0;
 
-    for (const file of Array.from(files)) {
+    for (const file of pendingFiles) {
       if (!file.type.startsWith('image/')) {
         failCount++;
         continue;
       }
 
       try {
-        await uploadReferenceImage(file);
+        await uploadReferenceImage(file, uploadTheme || undefined);
         successCount++;
       } catch (error: any) {
         failCount++;
@@ -91,13 +131,15 @@ export default function References() {
     toast({
       title: successCount > 0 ? "Upload Complete" : "Upload Failed",
       description: successCount > 0 
-        ? `${successCount} image(s) uploaded and analyzed.${failCount > 0 ? ` ${failCount} failed.` : ''}`
+        ? `${successCount} image(s) uploaded to ${uploadTheme ? THEME_CODES.find(t => t.code === uploadTheme)?.name : 'library'}.${failCount > 0 ? ` ${failCount} failed.` : ''}`
         : "Failed to upload images.",
       variant: successCount > 0 ? "default" : "destructive",
     });
 
     setIsUploading(false);
-    event.target.value = '';
+    setUploadDialogOpen(false);
+    setPendingFiles([]);
+    setUploadTheme("");
   };
 
   const handleDriveImport = async () => {
@@ -161,6 +203,11 @@ export default function References() {
     }
   };
 
+  const getThemeName = (code: string | undefined) => {
+    if (!code) return "Untagged";
+    return THEME_CODES.find(t => t.code === code)?.name || code;
+  };
+
   return (
     <Layout>
       <div className="max-w-7xl mx-auto space-y-8">
@@ -168,7 +215,7 @@ export default function References() {
           <div>
             <h2 className="text-3xl font-serif text-foreground">Reference Library</h2>
             <p className="text-muted-foreground mt-1">
-              Upload and manage your design references to build the AI knowledge base.
+              Organize your design references by theme folders for AI-powered similarity search.
             </p>
           </div>
           
@@ -195,7 +242,7 @@ export default function References() {
                 accept="image/jpeg,image/png,image/jpg"
                 multiple
                 className="hidden"
-                onChange={handleFileUpload}
+                onChange={handleFileSelect}
                 disabled={isUploading || isDriveImporting}
                 data-testid="input-file-upload"
               />
@@ -262,6 +309,68 @@ export default function References() {
           </div>
         </div>
 
+        {/* Upload Theme Selection Dialog */}
+        <Dialog open={uploadDialogOpen} onOpenChange={(open) => {
+          if (!open) {
+            setPendingFiles([]);
+            setUploadTheme("");
+          }
+          setUploadDialogOpen(open);
+        }}>
+          <DialogContent className="sm:max-w-md">
+            <DialogHeader>
+              <DialogTitle>Select Theme Folder</DialogTitle>
+              <DialogDescription>
+                Choose a theme folder for {pendingFiles.length} image(s). This helps organize references for better AI matching.
+              </DialogDescription>
+            </DialogHeader>
+            <div className="py-4">
+              <Select value={uploadTheme} onValueChange={setUploadTheme}>
+                <SelectTrigger data-testid="select-upload-theme">
+                  <SelectValue placeholder="Select a theme folder..." />
+                </SelectTrigger>
+                <SelectContent>
+                  {THEME_CODES.map((theme) => (
+                    <SelectItem key={theme.code} value={theme.code}>
+                      <span className="flex items-center gap-2">
+                        <Folder className="w-4 h-4" />
+                        <span className="font-medium">{theme.code}</span>
+                        <span className="text-muted-foreground">- {theme.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setUploadDialogOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleUploadConfirm}
+                disabled={isUploading || !uploadTheme}
+                data-testid="button-confirm-upload"
+              >
+                {isUploading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="mr-2 h-4 w-4" />
+                    Upload to {uploadTheme || "folder"}
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <Card className="bg-white/60 backdrop-blur-sm border-border/60">
             <CardContent className="pt-6">
@@ -283,8 +392,8 @@ export default function References() {
                   <Sparkles className="w-5 h-5 text-secondary-foreground" />
                 </div>
                 <div>
-                  <p className="text-2xl font-serif font-semibold">{references.length}</p>
-                  <p className="text-sm text-muted-foreground">Vector Embeddings</p>
+                  <p className="text-2xl font-serif font-semibold">{THEME_CODES.filter(t => themeCounts[t.code] > 0).length}</p>
+                  <p className="text-sm text-muted-foreground">Active Themes</p>
                 </div>
               </div>
             </CardContent>
@@ -292,70 +401,112 @@ export default function References() {
           <Card className="md:col-span-2 bg-white/60 backdrop-blur-sm border-border/60">
             <CardContent className="pt-6">
               <p className="text-sm text-muted-foreground">
-                Each uploaded image is analyzed by AI to extract design elements, motifs, and style characteristics. 
-                This data is converted to vector embeddings for similarity search when generating new designs.
+                References are organized by theme folders. When generating a design, the AI searches for similar references 
+                within the selected theme folder to inform the design style.
               </p>
             </CardContent>
           </Card>
         </div>
 
-        {isLoading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : references.length === 0 ? (
-          <Card className="bg-white/60 backdrop-blur-sm border-border/60">
-            <CardContent className="py-20 text-center">
-              <ImageIcon className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
-              <h3 className="text-lg font-serif text-foreground mb-2">No References Yet</h3>
-              <p className="text-muted-foreground max-w-md mx-auto">
-                Upload your jewellery design sketches or import from Google Drive to build your AI reference library.
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
-            {references.map((ref) => (
-              <Card 
-                key={ref.id} 
-                className="bg-white/60 backdrop-blur-sm border-border/60 overflow-hidden cursor-pointer hover:shadow-md transition-shadow group"
-                onClick={() => setSelectedReference(ref)}
-                data-testid={`reference-card-${ref.id}`}
+        {/* Theme Tabs */}
+        <Tabs value={selectedTheme} onValueChange={setSelectedTheme} className="w-full">
+          <TabsList className="flex flex-wrap h-auto gap-1 bg-white/60 p-2 border border-border/40">
+            <TabsTrigger value="all" className="gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              All <Badge variant="secondary" className="ml-1">{themeCounts.all}</Badge>
+            </TabsTrigger>
+            {THEME_CODES.map((theme) => (
+              <TabsTrigger 
+                key={theme.code} 
+                value={theme.code}
+                className="gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
               >
-                <div className="aspect-square bg-muted/30 flex items-center justify-center relative overflow-hidden">
-                  {ref.imageUrl ? (
-                    <img 
-                      src={ref.imageUrl} 
-                      alt={ref.filename}
-                      className="w-full h-full object-cover"
-                      onError={(e) => {
-                        (e.target as HTMLImageElement).style.display = 'none';
-                        (e.target as HTMLImageElement).nextElementSibling?.classList.remove('hidden');
-                      }}
-                    />
-                  ) : null}
-                  <ImageIcon className={`w-8 h-8 text-muted-foreground/30 absolute ${ref.imageUrl ? 'hidden' : ''}`} />
-                  <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
-                </div>
-                <CardContent className="p-3">
-                  <p className="text-sm font-medium truncate">{ref.filename}</p>
-                  <p className="text-xs text-muted-foreground truncate mt-1">
-                    {ref.analysis?.motifs?.slice(0, 2).join(', ') || 'Analyzed'}
+                {theme.code} <Badge variant="secondary" className="ml-1">{themeCounts[theme.code] || 0}</Badge>
+              </TabsTrigger>
+            ))}
+            <TabsTrigger value="untagged" className="gap-1 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+              Untagged <Badge variant="secondary" className="ml-1">{themeCounts.untagged}</Badge>
+            </TabsTrigger>
+          </TabsList>
+
+          <TabsContent value={selectedTheme} className="mt-6">
+            {isLoading ? (
+              <div className="flex items-center justify-center py-20">
+                <Loader2 className="w-8 h-8 animate-spin text-primary" />
+              </div>
+            ) : filteredReferences.length === 0 ? (
+              <Card className="bg-white/60 backdrop-blur-sm border-border/60">
+                <CardContent className="py-20 text-center">
+                  <Folder className="w-12 h-12 text-muted-foreground/50 mx-auto mb-4" />
+                  <h3 className="text-lg font-serif text-foreground mb-2">
+                    {selectedTheme === "all" ? "No References Yet" : `No ${getThemeName(selectedTheme)} References`}
+                  </h3>
+                  <p className="text-muted-foreground max-w-md mx-auto">
+                    {selectedTheme === "all" 
+                      ? "Upload your jewellery design sketches to build your AI reference library."
+                      : `Upload images to the ${getThemeName(selectedTheme)} folder to populate this theme.`
+                    }
                   </p>
                 </CardContent>
               </Card>
-            ))}
-          </div>
-        )}
+            ) : (
+              <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                {filteredReferences.map((ref) => (
+                  <Card 
+                    key={ref.id} 
+                    className="bg-white/60 backdrop-blur-sm border-border/60 overflow-hidden cursor-pointer hover:shadow-md transition-shadow group"
+                    onClick={() => setSelectedReference(ref)}
+                    data-testid={`reference-card-${ref.id}`}
+                  >
+                    <div className="aspect-square bg-muted/30 flex items-center justify-center relative overflow-hidden">
+                      {ref.imageUrl ? (
+                        <img 
+                          src={ref.imageUrl} 
+                          alt={ref.filename}
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <ImageIcon className="w-8 h-8 text-muted-foreground/30" />
+                      )}
+                      <div className="absolute inset-0 bg-black/0 group-hover:bg-black/5 transition-colors" />
+                      {ref.themeCode && (
+                        <Badge 
+                          className="absolute top-2 right-2 bg-white/90 text-foreground text-xs"
+                          variant="secondary"
+                        >
+                          {ref.themeCode}
+                        </Badge>
+                      )}
+                    </div>
+                    <CardContent className="p-3">
+                      <p className="text-sm font-medium truncate">{ref.filename}</p>
+                      <p className="text-xs text-muted-foreground truncate mt-1">
+                        {ref.analysis?.motifs?.slice(0, 2).join(', ') || 'Analyzed'}
+                      </p>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+        </Tabs>
 
+        {/* Reference Detail Dialog */}
         <Dialog open={!!selectedReference} onOpenChange={() => setSelectedReference(null)}>
           <DialogContent className="sm:max-w-2xl max-h-[90vh] overflow-y-auto">
             {selectedReference && (
               <>
                 <DialogHeader>
-                  <DialogTitle className="font-serif">{selectedReference.filename}</DialogTitle>
+                  <DialogTitle className="font-serif flex items-center gap-2">
+                    {selectedReference.filename}
+                    {selectedReference.themeCode && (
+                      <Badge variant="outline">{selectedReference.themeCode}</Badge>
+                    )}
+                  </DialogTitle>
                   <DialogDescription>
-                    AI-analyzed design reference
+                    AI-analyzed design reference • {getThemeName(selectedReference.themeCode)}
                   </DialogDescription>
                 </DialogHeader>
                 <div className="space-y-4 py-4">

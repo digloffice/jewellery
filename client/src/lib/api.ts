@@ -4,6 +4,7 @@ export interface ReferenceImage {
   id: string;
   filename: string;
   filepath?: string;
+  themeCode?: string;
   imageUrl?: string;
   analysis?: {
     description: string;
@@ -33,9 +34,12 @@ export interface DesignProject {
   generatedImageUrl: string;
 }
 
-export async function uploadReferenceImage(file: File): Promise<ReferenceImage> {
+export async function uploadReferenceImage(file: File, themeCode?: string): Promise<ReferenceImage> {
   const formData = new FormData();
   formData.append('image', file);
+  if (themeCode) {
+    formData.append('themeCode', themeCode);
+  }
 
   const response = await fetch('/api/reference-images', {
     method: 'POST',
@@ -49,6 +53,18 @@ export async function uploadReferenceImage(file: File): Promise<ReferenceImage> 
 
   return response.json();
 }
+
+export const THEME_CODES = [
+  { code: "WRD", name: "Wearable Daily" },
+  { code: "WRO", name: "Wearable Occasional" },
+  { code: "CLO", name: "Collectable Occasional" },
+  { code: "SOD", name: "Solitaire Daily" },
+  { code: "SOO", name: "Solitaire Occasional" },
+  { code: "SOP", name: "Solitaire Premium" },
+  { code: "BRC", name: "Bridal Classic" },
+  { code: "BRP", name: "Bridal Premium" },
+  { code: "BRU", name: "Bridal Unique" },
+] as const;
 
 export async function getReferenceImages(): Promise<ReferenceImage[]> {
   const response = await fetch('/api/reference-images');

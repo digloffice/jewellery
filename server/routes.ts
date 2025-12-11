@@ -15,7 +15,7 @@ import {
   type DesignContext
 } from "./google-client";
 import { addVector, searchSimilarVectors, clearVectorStore } from "./vector-store";
-import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema, designProjectInputSchema } from "@shared/schema";
+import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema, designProjectInputSchema, THEME_CODES } from "@shared/schema";
 import { extractFolderId, listImagesInFolder, downloadImage } from "./google-drive";
 
 // Configure multer for file uploads (disk storage for reference images)
@@ -233,18 +233,8 @@ export async function registerRoutes(
       let styleOverrideAnalysis: any = null;
 
       // Extract theme code from theme name for filtering (e.g., "WRO" from "Wearable Occasional")
-      const themeToCode: Record<string, string> = {
-        "Wearable Daily": "WRD",
-        "Wearable Occasional": "WRO",
-        "Collectable Occasional": "CLO",
-        "Solitaire Daily": "SOD",
-        "Solitaire Occasional": "SOO",
-        "Solitaire Premium": "SOP",
-        "Bridal Classic": "BRC",
-        "Bridal Premium": "BRP",
-        "Bridal Unique": "BRU"
-      };
-      const themeCode = themeToCode[validatedData.theme] || null;
+      const themeMapping = THEME_CODES.find(t => t.name === validatedData.theme);
+      const themeCode = themeMapping?.code || null;
 
       // If style override is provided, analyze it and use it as the primary style reference
       if (styleOverrideFile) {
