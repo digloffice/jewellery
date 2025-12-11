@@ -173,28 +173,27 @@ export function buildImagePrompt(request: DesignContext): string {
   }
 
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
+  const motifsList = request.motifs.slice(0, 5);
   
-  const prompt = `Create a single jewellery design sketch: ${request.category}, ${request.theme} style.
+  const prompt = `Create a jewellery design sketch of a ${request.category}.
 
-Design specifications:
-- Category: ${request.category}
-- Price Range: ${request.materialRatio}
-- Theme: ${request.theme}
-- Gemstones to include: ${stonesList.join(", ")}
-- Motifs: ${request.motifs.slice(0, 5).join(", ")}
-${request.customNotes ? `- Notes: ${request.customNotes}` : ""}
+DESIGN BRIEF:
+- Theme/Occasion: ${request.theme}
+- Price segment: ${request.materialRatio}
+- Decorative motifs to incorporate: ${motifsList.join(", ")}
+- Gemstones to feature prominently: ${stonesList.join(", ")}
+${request.customNotes ? `- Special instructions: ${request.customNotes}` : ""}
 ${styleInspiration}
 
-Style requirements:
-- One front-view sketch only, centered on pure white background
-- Fine pencil line art with soft brown/gold outlines
-- Include ONLY these gemstones in the design: ${stonesList.join(", ")}
-- Each gemstone must be visually distinct by color and shape
-- Add small text labels pointing to ONLY the stones that are actually in the design
-- Labels must match exactly: ${stonesList.map(s => `"${s}"`).join(", ")}
-- Do NOT add any other labels or text
-- No human body, no props, no shadows, no decorative borders
-- Professional jewellery designer catalog style`;
+VISUAL REQUIREMENTS:
+- Single front-view sketch on plain white background
+- Hand-drawn pencil sketch style with fine brown/gold linework
+- The ${motifsList[0] || "floral"} motif must be clearly visible as a design element
+- ${stonesList.join(" and ")} gemstones shown as colored shapes in their actual positions
+- Gold metalwork shown with delicate line patterns
+- Clean, minimal, professional jewellery catalog presentation
+- NO text labels, NO annotations, NO handwriting on the image
+- NO human body parts, NO mannequin, NO shadows`;
 
   return prompt;
 }
