@@ -17,11 +17,27 @@ export const insertUserSchema = createInsertSchema(users).pick({
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type User = typeof users.$inferSelect;
 
+// Theme codes for organizing reference images
+export const THEME_CODES = [
+  { code: "WRD", name: "Wearable Daily" },
+  { code: "WRO", name: "Wearable Occasional" },
+  { code: "CLO", name: "Collectable Occasional" },
+  { code: "SOD", name: "Solitaire Daily" },
+  { code: "SOO", name: "Solitaire Occasional" },
+  { code: "SOP", name: "Solitaire Premium" },
+  { code: "BRC", name: "Bridal Classic" },
+  { code: "BRP", name: "Bridal Premium" },
+  { code: "BRU", name: "Bridal Unique" },
+] as const;
+
+export type ThemeCode = typeof THEME_CODES[number]["code"];
+
 // Reference Images table - stores uploaded design references
 export const referenceImages = pgTable("reference_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   filename: text("filename").notNull(),
   filepath: text("filepath").notNull(),
+  themeCode: text("theme_code"), // folder/theme code like WRO, CLO, etc.
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
   metadata: jsonb("metadata"), // stores vision analysis results
   embedding: jsonb("embedding"), // stores OpenAI embedding vector

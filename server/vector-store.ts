@@ -76,10 +76,11 @@ export async function addVector(id: string, embedding: number[], metadata: any):
   await saveVectorStore(store);
 }
 
-// Search for similar vectors
+// Search for similar vectors, optionally filtered by theme
 export async function searchSimilarVectors(
   queryEmbedding: number[],
-  topK: number = 3
+  topK: number = 3,
+  themeCode?: string
 ): Promise<Array<{ id: string; metadata: any; similarity: number }>> {
   const store = await loadVectorStore();
   
@@ -87,8 +88,18 @@ export async function searchSimilarVectors(
     return [];
   }
   
-  // Calculate similarity for all entries
-  const similarities = store.entries.map(entry => ({
+  // Filter by theme if provided
+  let entries = store.entries;
+  if (themeCode) {
+    entries = entries.filter(entry => entry.metadata?.themeCode === themeCode);
+  }
+  
+  if (entries.length === 0) {
+    return [];
+  }
+  
+  // Calculate similarity for filtered entries
+  const similarities = entries.map(entry => ({
     id: entry.id,
     metadata: entry.metadata,
     similarity: cosineSimilarity(queryEmbedding, entry.embedding)
