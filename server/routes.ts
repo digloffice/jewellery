@@ -502,8 +502,15 @@ export async function registerRoutes(
           // Generate new embedding from the analysis description
           const embedding = await generateImageEmbedding(base64Image);
 
-          // Merge new analysis with existing themeCode to preserve it
-          const updatedMetadata = { ...analysis, themeCode: image.themeCode };
+          // Merge new analysis into existing metadata to preserve any custom fields
+          // Also ensure themeCode is set (from column or existing metadata)
+          const existingMetadata = (image.metadata as Record<string, any>) || {};
+          const themeCode = image.themeCode || existingMetadata.themeCode || null;
+          const updatedMetadata = { 
+            ...existingMetadata, // preserve any existing custom fields
+            ...analysis, // add/update with new vision analysis
+            themeCode // ensure themeCode is preserved
+          };
 
           // Update the reference image metadata in database
           await db.update(referenceImages)
