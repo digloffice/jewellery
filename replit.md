@@ -35,7 +35,7 @@ Preferred communication style: Simple, everyday language.
 ### AI Integration (Google AI Services)
 - **Gemini Vision (gemini-2.5-flash)**: Analyzes reference images to extract design descriptions, style elements, motifs, and structural patterns
 - **Gemini Text Embeddings (text-embedding-004)**: Generates 3072-dimension vectors from text for RAG-based similarity search. Images are first analyzed by Gemini Vision, then the description is embedded.
-- **Gemini Image Generation (gemini-2.0-flash-preview-image-generation)**: Creates jewellery design sketches based on prompts
+- **Imagen 3 (imagen-3.0-generate-002)**: Creates jewellery design sketches based on prompts
 - **RAG System**: Uses cosine similarity search to find similar reference designs from the library
 
 ### External Integrations
@@ -87,7 +87,7 @@ Preferred communication style: Simple, everyday language.
 - **December 2024**: Migrated from OpenAI to Google AI services
   - Replaced OpenAI Vision with Gemini 2.5 Flash for image analysis
   - Replaced OpenAI embeddings with Gemini text-embedding-004 (3072 dimensions)
-  - Replaced DALL-E 3 with Gemini 2.0 Flash image generation
+  - Replaced DALL-E 3 with Imagen 3 for image generation
   - Added `/api/reembed-references` endpoint for migrating existing vectors
   - Updated design form with grouped motif categories (Nature Inspired, Animal & Birds, Contemporary Forms, Celestial)
   - Enhanced design prompt with full brand design brief including segment codes (WRD, CLO, BRU, etc.)
