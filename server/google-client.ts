@@ -156,7 +156,7 @@ export function buildDesignContext(
   return context;
 }
 
-// Build a comprehensive prompt for image generation based on user's structured template
+// Build a co motifsmprehensive prompt for image generation based on user's structured template
 export function buildImagePrompt(request: DesignContext): string {
   // Extract similar design inspiration if available
   let styleInspiration = "";
@@ -175,7 +175,7 @@ export function buildImagePrompt(request: DesignContext): string {
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
-  const prompt = `A beautiful hand-drawn jewellery design sketch of a traditional Indian ${request.category} on pure white background. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones. ${request.theme} style, ${request.materialRatio} segment. Fine pencil linework with soft watercolor coloring. Gold areas in warm brown tones. Small cursive handwritten labels in brown ink pointing to each gemstone: ${stonesList.map(s => `"${s}"`).join(", ")}. Professional jewellery designer catalog illustration style. Clean white paper background with no other text or decorations.${request.customNotes ? ` ${request.customNotes}` : ""}`;
+  const prompt = `A beautiful hand-drawn jewellery design sketch of a traditional Indian ${request.category} on pure white background. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones. Fine pencil linework with soft watercolor coloring. Gold areas in warm brown tones. Small cursive handwritten labels in brown ink pointing ONLY to stones and motifs: ${stonesList.map(s => `"${s}"`).join(", ")}. Do not write any price, theme, occasion, or category text. Only label the gemstones and design elements. Professional jewellery designer catalog illustration. Clean white background.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
