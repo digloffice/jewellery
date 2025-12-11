@@ -186,7 +186,7 @@ ${request.customNotes ? `- Special instructions: ${request.customNotes}` : ""}
 ${styleInspiration}
 
 ARTISTIC STYLE (Very Important):
-- Traditional jewellery designer's hand-drawn sketch on aged cream/beige paper
+- Traditional jewellery designer's hand-drawn sketch on pure white background
 - Fine pencil linework with soft watercolor shading for gemstones
 - Polki stones: irregular white/cream shapes with subtle facets
 - Colored stones: soft watercolor fills (green for emerald, red for ruby, blue for sapphire)
@@ -205,8 +205,8 @@ ${stonesList.includes("Pearl") || stonesList.includes("Pearl Drop") ? "  - Write
 - Do NOT label gold metalwork as a gemstone
 
 COMPOSITION:
-- Single front-view sketch, centered
-- Vintage sketchbook aesthetic with slightly aged paper texture
+- Single front-view sketch, centered on pure white background
+- Clean white paper, no texture, no aging effects
 - No human body, no mannequin, no modern text or logos`;
 
   return prompt;
