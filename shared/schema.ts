@@ -68,6 +68,25 @@ export const designProjectInputSchema = createInsertSchema(designProjects).omit(
 export type InsertDesignProject = z.infer<typeof insertDesignProjectSchema>;
 export type DesignProject = typeof designProjects.$inferSelect;
 
+// Design Iterations table - stores edit history for designs
+export const designIterations = pgTable("design_iterations", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  designProjectId: varchar("design_project_id").notNull().references(() => designProjects.id),
+  iterationNumber: integer("iteration_number").notNull(),
+  editPrompt: text("edit_prompt").notNull(),
+  sourceImageUrl: text("source_image_url").notNull(),
+  resultImageUrl: text("result_image_url").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const insertDesignIterationSchema = createInsertSchema(designIterations).omit({
+  id: true,
+  createdAt: true,
+});
+
+export type InsertDesignIteration = z.infer<typeof insertDesignIterationSchema>;
+export type DesignIteration = typeof designIterations.$inferSelect;
+
 // Google Drive import request schema
 export const driveImportRequestSchema = z.object({
   folderUrl: z.string().min(1, "Folder URL is required"),

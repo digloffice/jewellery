@@ -5,9 +5,12 @@ import {
   type InsertReferenceImage,
   type DesignProject,
   type InsertDesignProject,
+  type DesignIteration,
+  type InsertDesignIteration,
   users,
   referenceImages,
-  designProjects
+  designProjects,
+  designIterations
 } from "@shared/schema";
 import { db } from "./db";
 import { eq } from "drizzle-orm";
@@ -29,6 +32,11 @@ export interface IStorage {
   getDesignProject(id: string): Promise<DesignProject | undefined>;
   getAllDesignProjects(): Promise<DesignProject[]>;
   updateDesignProject(id: string, data: Partial<DesignProject>): Promise<DesignProject | undefined>;
+  
+  // Design Iteration methods
+  createDesignIteration(data: InsertDesignIteration): Promise<DesignIteration>;
+  getDesignIterations(designProjectId: string): Promise<DesignIteration[]>;
+  getLatestIteration(designProjectId: string): Promise<DesignIteration | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -89,6 +97,30 @@ export class DatabaseStorage implements IStorage {
       .where(eq(designProjects.id, id))
       .returning();
     return result[0];
+  }
+
+  // Design Iteration methods
+  async createDesignIteration(data: InsertDesignIteration): Promise<DesignIteration> {
+    const result = await db.insert(designIterations).values(data).returning();
+    return result[0];
+  }
+
+  async getDesignIterations(designProjectId: string): Promise<DesignIteration[]> {
+    return await db
+      .select()
+      .from(designIterations)
+      .where(eq(designIterations.designProjectId, designProjectId))
+      .orderBy(designIterations.iterationNumber);
+  }
+
+  async getLatestIteration(designProjectId: string): Promise<DesignIteration | undefined> {
+    const result = await db
+      .select()
+      .from(designIterations)
+      .where(eq(designIterations.designProjectId, designProjectId))
+      .orderBy(designIterations.iterationNumber)
+      .limit(1);
+    return result[result.length - 1];
   }
 }
 
