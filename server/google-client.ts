@@ -198,7 +198,7 @@ export function buildImagePrompt(request: DesignContext): string {
       }
     });
     if (refMotifs.length > 0) {
-      const uniqueMotifs = [...new Set(refMotifs)].slice(0, 5);
+      const uniqueMotifs = Array.from(new Set(refMotifs)).slice(0, 5);
       motifInspiration = ` Reference designs feature: ${uniqueMotifs.join(", ")}.`;
     }
   }
