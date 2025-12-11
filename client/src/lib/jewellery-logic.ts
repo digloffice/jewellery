@@ -76,10 +76,27 @@ export const CATEGORIES = [
   "Ear Extensions", "Maangtika", "Sheesh Patti", "Buttons", "Nath", "Lapel Pin"
 ];
 
-export const THEMES = [
-  "WRD", "WRO", "CLO", "SOLD", "SOLO", "BRC", "BRP", "BRU",
-  "Indian Heritage", "Modern", "Contemporary Luxury", "Bridal", "Bridal-Lite", "Festive", "Event"
+// Theme definitions with display names and prompt-friendly values (without abbreviations)
+export const THEME_OPTIONS = [
+  { display: "Wearable - Daily (WRD)", value: "Wearable Daily" },
+  { display: "Wearable - Occasional (WRO)", value: "Wearable Occasional" },
+  { display: "Collectable - Occasional (CLO)", value: "Collectable Occasional" },
+  { display: "Solitaire - Daily (SOLD)", value: "Solitaire Daily" },
+  { display: "Solitaire - Occasional (SOLO)", value: "Solitaire Occasional" },
+  { display: "Solitaire - Premium (SOLP)", value: "Solitaire Premium" },
+  { display: "Bridal - Classic (BRC)", value: "Bridal Classic" },
+  { display: "Bridal - Premium (BRP)", value: "Bridal Premium" },
+  { display: "Bridal - Unique (BRU)", value: "Bridal Unique" },
 ];
+
+// Keep THEMES array for backward compatibility (used for display)
+export const THEMES = THEME_OPTIONS.map(t => t.display);
+
+// Helper to get prompt-friendly theme value from display name
+export function getThemePromptValue(displayName: string): string {
+  const theme = THEME_OPTIONS.find(t => t.display === displayName);
+  return theme ? theme.value : displayName;
+}
 
 export const MOTIF_GROUPS: Record<string, string[]> = {
   "Nature Inspired": ["Lotus", "Leaves", "Cluster Flowers", "Paisley", "Paan"],

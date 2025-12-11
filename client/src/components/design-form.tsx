@@ -28,7 +28,8 @@ import {
   THEMES, 
   MOTIF_GROUPS,
   MATERIAL_RATIOS, 
-  DesignRequest 
+  DesignRequest,
+  getThemePromptValue
 } from "@/lib/jewellery-logic";
 import { useToast } from "@/hooks/use-toast";
 
@@ -101,9 +102,14 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
   };
 
   function handleSubmit(values: z.infer<typeof formSchema>) {
+    // Convert theme display name to prompt-friendly value (without abbreviation)
+    const themeValue = values.theme === "Other" 
+      ? values.customTheme || "Custom Theme" 
+      : getThemePromptValue(values.theme);
+    
     const finalData: DesignRequest = {
       category: values.category === "Other" ? values.customCategory || "Custom Category" : values.category,
-      theme: values.theme === "Other" ? values.customTheme || "Custom Theme" : values.theme,
+      theme: themeValue,
       motifs: values.motifs,
       materialRatio: values.materialRatio === "Other" ? values.customMaterialRatio || "Custom Ratio" : values.materialRatio,
       customNotes: values.customNotes
