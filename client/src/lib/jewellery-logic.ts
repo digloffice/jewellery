@@ -109,8 +109,8 @@ export const MOTIF_GROUPS: Record<string, string[]> = {
 export const MOTIFS = Object.values(MOTIF_GROUPS).flat();
 
 export const PRICE_RANGE_OPTIONS = [
-  { display: "Up to 8 Lakhs", value: "Up to 8 Lakhs - Higher gold ratio (50-55% gold to stone)" },
-  { display: "15+ Lakhs", value: "15+ Lakhs Premium - Higher gold ratio (50-55% gold to stone)" },
+  { display: "Up to 8 Lakhs", value: "Up to 8 Lakhs - Standard stone to gold ratio" },
+  { display: "15+ Lakhs", value: "15+ Lakhs Premium - Higher gold ratio (50-55% gold to stone), more gold visible in the design" },
 ];
 
 export const MATERIAL_RATIOS = PRICE_RANGE_OPTIONS.map(p => p.display);
