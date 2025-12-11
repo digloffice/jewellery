@@ -175,25 +175,34 @@ export function buildImagePrompt(request: DesignContext): string {
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
-  const prompt = `Create a jewellery design sketch of a ${request.category}.
+  const prompt = `Create a traditional Indian jewellery design sketch of a ${request.category}.
 
 DESIGN BRIEF:
 - Theme/Occasion: ${request.theme}
 - Price segment: ${request.materialRatio}
-- Decorative motifs to incorporate: ${motifsList.join(", ")}
-- Gemstones to feature prominently: ${stonesList.join(", ")}
+- Decorative motifs: ${motifsList.join(", ")}
+- Gemstones: ${stonesList.join(", ")}
 ${request.customNotes ? `- Special instructions: ${request.customNotes}` : ""}
 ${styleInspiration}
 
-VISUAL REQUIREMENTS:
-- Single front-view sketch on plain white background
-- Hand-drawn pencil sketch style with fine brown/gold linework
-- The ${motifsList[0] || "floral"} motif must be clearly visible as a design element
-- ${stonesList.join(" and ")} gemstones shown as colored shapes in their actual positions
-- Gold metalwork shown with delicate line patterns
-- Clean, minimal, professional jewellery catalog presentation
-- NO text labels, NO annotations, NO handwriting on the image
-- NO human body parts, NO mannequin, NO shadows`;
+ARTISTIC STYLE (Very Important):
+- Traditional jewellery designer's hand-drawn sketch on aged cream/beige paper
+- Fine pencil linework with soft watercolor shading for gemstones
+- Polki stones: irregular white/cream shapes with subtle facets
+- Colored stones: soft watercolor fills (green for emerald, red for ruby, blue for sapphire)
+- Gold areas: warm golden-brown pencil shading with fine detail work
+
+HANDWRITTEN LABELS (Essential):
+- Add thin pencil lines pointing from the edge of the sketch to each gemstone
+- Write labels in elegant cursive handwriting style, like a designer's notes
+- Labels to include: ${stonesList.map(s => `"${s}"`).join(", ")}
+- Place labels neatly around the edges, not overlapping the jewellery
+- Use soft brown/sepia pencil color for the handwriting
+
+COMPOSITION:
+- Single front-view sketch, centered
+- Vintage sketchbook aesthetic with slightly aged paper texture
+- No human body, no mannequin, no modern text or logos`;
 
   return prompt;
 }
