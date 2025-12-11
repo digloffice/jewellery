@@ -192,12 +192,17 @@ ARTISTIC STYLE (Very Important):
 - Colored stones: soft watercolor fills (green for emerald, red for ruby, blue for sapphire)
 - Gold areas: warm golden-brown pencil shading with fine detail work
 
-HANDWRITTEN LABELS (Essential):
-- Add thin pencil lines pointing from the edge of the sketch to each gemstone
-- Write labels in elegant cursive handwriting style, like a designer's notes
-- Labels to include: ${stonesList.map(s => `"${s}"`).join(", ")}
-- Place labels neatly around the edges, not overlapping the jewellery
-- Use soft brown/sepia pencil color for the handwriting
+HANDWRITTEN LABELS (Follow exactly):
+- Add thin pencil lines pointing to the gemstones with cursive handwritten labels
+- Use brown/sepia pencil color for labels
+- IMPORTANT: Label each stone type ONLY ONCE, pointing to the correct colored stone:
+${stonesList.includes("Emerald") || stonesList.includes("Carved Emerald") ? "  - Write 'Emerald' pointing to a GREEN stone only" : ""}
+${stonesList.includes("Ruby") || stonesList.includes("Rubies") ? "  - Write 'Ruby' pointing to a RED/PINK stone only" : ""}
+${stonesList.includes("Sapphires") || stonesList.includes("Sapphire") ? "  - Write 'Sapphire' pointing to a BLUE stone only" : ""}
+${stonesList.includes("Polki") ? "  - Write 'Polki' pointing to a WHITE/CREAM irregular diamond only" : ""}
+${stonesList.includes("Pearl") || stonesList.includes("Pearl Drop") ? "  - Write 'Pearl' pointing to a WHITE round/drop pearl only" : ""}
+- Do NOT repeat the same label multiple times
+- Do NOT label gold metalwork as a gemstone
 
 COMPOSITION:
 - Single front-view sketch, centered
