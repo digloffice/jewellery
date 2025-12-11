@@ -26,7 +26,9 @@ export interface DesignContext {
 }
 
 // Analyze reference image using Gemini Vision
-export async function analyzeReferenceImage(base64Image: string): Promise<VisionAnalysisResult> {
+export async function analyzeReferenceImage(
+  base64Image: string,
+): Promise<VisionAnalysisResult> {
   try {
     const response = await ai.models.generateContent({
       model: "gemini-2.5-flash",
@@ -67,7 +69,7 @@ Respond in JSON format: { "description": string, "styleElements": string[], "mot
         }
       }
     }
-    
+
     if (!responseText) {
       throw new Error("No text response from Gemini Vision");
     }
@@ -87,9 +89,15 @@ export async function generateTextEmbedding(text: string): Promise<number[]> {
       contents: text,
     });
 
-    if (response.embeddings && response.embeddings.length > 0 && response.embeddings[0].values) {
+    if (
+      response.embeddings &&
+      response.embeddings.length > 0 &&
+      response.embeddings[0].values
+    ) {
       const embedding = response.embeddings[0].values;
-      console.log(`Generated text embedding with ${embedding.length} dimensions`);
+      console.log(
+        `Generated text embedding with ${embedding.length} dimensions`,
+      );
       return embedding;
     }
 
@@ -100,14 +108,16 @@ export async function generateTextEmbedding(text: string): Promise<number[]> {
 }
 
 // Generate image embedding by first analyzing the image, then embedding the description
-export async function generateImageEmbedding(imageBase64: string): Promise<number[]> {
+export async function generateImageEmbedding(
+  imageBase64: string,
+): Promise<number[]> {
   try {
     // First analyze the image to get a rich text description
     const analysis = await analyzeReferenceImage(imageBase64);
-    
+
     // Create a comprehensive text representation for embedding
-    const embeddingText = `${analysis.description} Style: ${analysis.styleElements.join(', ')}. Motifs: ${analysis.motifs.join(', ')}. Structure: ${analysis.structure}`;
-    
+    const embeddingText = `${analysis.description} Style: ${analysis.styleElements.join(", ")}. Motifs: ${analysis.motifs.join(", ")}. Structure: ${analysis.structure}`;
+
     // Generate embedding from the text description
     return generateTextEmbedding(embeddingText);
   } catch (error: any) {
@@ -118,7 +128,7 @@ export async function generateImageEmbedding(imageBase64: string): Promise<numbe
 // Build context from design request and similar references (for sketch plan)
 export function buildDesignContext(
   request: DesignContext,
-  brandRules: string
+  brandRules: string,
 ): string {
   let context = `${brandRules}\n\n`;
 
@@ -162,7 +172,10 @@ export function buildImagePrompt(request: DesignContext): string {
     }
   }
 
-  const prompt = `Use the following user inputs to design one jewellery piece.
+  const prompt = `CRITICAL INSTRUCTION — READ FIRST:
+>>> Output ONLY ONE image — a single front-view sketch. Do NOT include side views, small sketches, detail views, or secondary images. <<<
+
+Use the following user inputs to design one jewellery piece.
 If any field is missing, "any", or "no preference", make a balanced, commercial, wearable design that fits the rest of the brief.
 
 - Jewellery Category: ${request.category}
@@ -180,7 +193,6 @@ OUTPUT STYLE & COMPOSITION GUIDELINES:
 View & Framing:
 - Show the jewellery clearly from the front view, centered on the page.
 - For necklaces/sets: include a clear layout of the full piece (no human neck or body, only the jewellery outline).
-- For rings/earrings/bangles: show 1 main view; optionally a small side-view sketch in the corner.
 
 Line & Sketch Style:
 - Fine, precise designer-style sketch: clean, controlled line art, light shading.
@@ -231,10 +243,10 @@ export async function generateJewellerySketch(prompt: string): Promise<string> {
         const timestamp = Date.now();
         const filename = `generated_${timestamp}.png`;
         const filepath = path.join("uploads", filename);
-        
+
         const imageData = Buffer.from(part.inlineData.data, "base64");
         fs.writeFileSync(filepath, imageData);
-        
+
         // Return the URL path that the frontend can access
         return `/uploads/${filename}`;
       }
@@ -247,20 +259,23 @@ export async function generateJewellerySketch(prompt: string): Promise<string> {
 }
 
 // Edit an existing jewellery sketch using Gemini image-to-image
-export async function editJewellerySketch(sourceImagePath: string, editPrompt: string): Promise<string> {
+export async function editJewellerySketch(
+  sourceImagePath: string,
+  editPrompt: string,
+): Promise<string> {
   try {
     // Read the source image from disk
-    const fullPath = sourceImagePath.startsWith('/uploads/') 
-      ? path.join('.', sourceImagePath) 
+    const fullPath = sourceImagePath.startsWith("/uploads/")
+      ? path.join(".", sourceImagePath)
       : sourceImagePath;
-    
+
     if (!fs.existsSync(fullPath)) {
       throw new Error(`Source image not found: ${fullPath}`);
     }
-    
+
     const imageBuffer = fs.readFileSync(fullPath);
-    const base64Image = imageBuffer.toString('base64');
-    
+    const base64Image = imageBuffer.toString("base64");
+
     // Build the edit prompt with style preservation
     const fullPrompt = `You are editing an existing jewellery design sketch. 
 Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown, white polki stones, pastel colored gemstones, with stone labels in clear simple handwriting using black ink (NOT cursive).
@@ -273,8 +288,8 @@ Apply the requested changes while maintaining the overall design aesthetic and s
     const response = await ai.models.generateContent({
       model: "gemini-2.0-flash-exp",
       contents: [
-        { 
-          role: "user", 
+        {
+          role: "user",
           parts: [
             {
               inlineData: {
@@ -282,9 +297,9 @@ Apply the requested changes while maintaining the overall design aesthetic and s
                 mimeType: "image/png",
               },
             },
-            { text: fullPrompt }
-          ] 
-        }
+            { text: fullPrompt },
+          ],
+        },
       ],
       config: {
         responseModalities: ["TEXT", "IMAGE"],
@@ -307,10 +322,10 @@ Apply the requested changes while maintaining the overall design aesthetic and s
         const timestamp = Date.now();
         const filename = `edited_${timestamp}.png`;
         const filepath = path.join("uploads", filename);
-        
+
         const imageData = Buffer.from(part.inlineData.data, "base64");
         fs.writeFileSync(filepath, imageData);
-        
+
         return `/uploads/${filename}`;
       }
     }
