@@ -100,10 +100,11 @@ export function getThemePromptValue(displayName: string): string {
 }
 
 export const MOTIF_GROUPS: Record<string, string[]> = {
-  "Nature Inspired": ["Lotus", "Leaves", "Cluster Flowers", "Paisley", "Paan"],
-  "Animal & Birds": ["Peacock", "Swan", "Parrot", "Butterfly", "Elephant"],
-  "Contemporary Forms": ["Geometric", "Domes", "Marquise", "Arches", "Scallops"],
-  "Celestial": ["Crescent Moon"]
+  "Nature-Inspired": ["Lotus", "Paan", "Paisley", "Leaves", "Cluster Flowers"],
+  "Animal & Birds": ["Swan", "Parrot", "Peacock", "Elephant", "Butterfly"],
+  "Contemporary Luxury": ["Art Deco", "Scallop", "Ribbons", "Jaali Pattern"],
+  "Forms & Shapes": ["Geometric", "Ovals", "Marquise", "Domes & Arches", "Curves", "Pears"],
+  "Celestial & Spiritual": ["Crescent Moon", "Om", "Kalash"]
 };
 
 export const MOTIFS = Object.values(MOTIF_GROUPS).flat();

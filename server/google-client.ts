@@ -146,21 +146,10 @@ export function buildDesignContext(
   return context;
 }
 
-// Build a condensed prompt for image generation (under 4000 chars)
+// Build a comprehensive prompt for image generation based on user's structured template
 export function buildImagePrompt(request: DesignContext): string {
-  let prompt = `Jewellery design sketch of a ${request.category}, ${request.theme} style. `;
-  prompt += `Motifs: ${request.motifs.slice(0, 5).join(", ")}. `;
-  if (request.stones && request.stones.length > 0) {
-    prompt += `Stones to use: ${request.stones.join(", ")}. `;
-  }
-  prompt += `Layout: ${request.materialRatio}. `;
-
-  if (request.customNotes) {
-    const truncatedNotes = request.customNotes.slice(0, 200);
-    prompt += `Details: ${truncatedNotes}. `;
-  }
-
-  // Add condensed style inspiration from similar designs (just key elements)
+  // Extract similar design inspiration if available
+  let styleInspiration = "";
   if (request.similarDesigns && request.similarDesigns.length > 0) {
     const keyElements: string[] = [];
     request.similarDesigns.slice(0, 2).forEach((design) => {
@@ -169,16 +158,46 @@ export function buildImagePrompt(request: DesignContext): string {
       }
     });
     if (keyElements.length > 0) {
-      prompt += `Inspired by: ${keyElements.slice(0, 4).join(", ")}. `;
+      styleInspiration = `Take inspiration from these reference style elements: ${keyElements.slice(0, 4).join(", ")}. `;
     }
   }
 
-  // Core style instructions (always included)
-  prompt += `Style: Traditional Indian jewellery design sketch on a clean white background. `;
-  prompt += `Thin clean pencil outlines in soft brown, white polki stones as rounded bubbles with faceted appearance, pastel pink rubies and vibrant green emeralds/carved emeralds with gentle colored-pencil shading. `;
-  prompt += `IMPORTANT: Include handwritten stone labels with thin lines pointing to each stone type used in the design (examples: "Polki", "Carved Emerald", "Ruby", "Pearl Drop", "Emerald Bead", "Jadai"). `;
-  prompt += `Labels should be in clear, simple handwriting style using black ink/font, placed around the edges of the design. NOT cursive - use clean, legible print-style handwriting. `;
-  prompt += `Pure 2D drafting style, front view. No dark outlines on jewellery, no realism, no photographic metal, no shadows. Elegant, high-quality hand-drawn sketch on white paper.`;
+  const prompt = `Use the following user inputs to design one jewellery piece.
+If any field is missing, "any", or "no preference", make a balanced, commercial, wearable design that fits the rest of the brief.
+
+- Jewellery Category: ${request.category}
+- Price Range / Budget: ${request.materialRatio}
+- Theme (Occasion): ${request.theme}
+- Gemstones & Colours: ${request.stones && request.stones.length > 0 ? request.stones.join(", ") : "Designer's choice based on theme"}
+Show gemstones as shaded shapes / labels, not photo-realistic texture.
+- Specific Motifs: ${request.motifs.slice(0, 5).join(", ")}
+- Additional Remarks / Special Instructions: ${request.customNotes || "None"}
+
+${styleInspiration}
+
+OUTPUT STYLE & COMPOSITION GUIDELINES:
+
+View & Framing:
+- Show the jewellery clearly from the front view, centered on the page.
+- For necklaces/sets: include a clear layout of the full piece (no human neck or body, only the jewellery outline).
+- For rings/earrings/bangles: show 1 main view; optionally a small side-view sketch in the corner.
+
+Line & Sketch Style:
+- Fine, precise designer-style sketch: clean, controlled line art, light shading.
+- Use simple indications for gemstones (ovals, rounds, squares) and label key stones (e.g., "emerald", "polki", "ruby", "pearl drop").
+- Avoid painterly shading, gradients, or photo-realism. This is a concept sketch, not a rendered product photo.
+- Thin clean pencil outlines in soft brown/gold tones.
+
+Annotations:
+- Add tiny designer notes near the sketch like: "pearl piroi", "kundan cluster", "emerald drop", "textured gold plate", "openable hinge".
+- Labels should be in clear, simple print-style handwriting using black ink. NOT cursive.
+- Keep annotations neat and minimal to preserve the clean look.
+
+Background & Environment:
+- Strictly plain white background, like blank sketchbook paper.
+- No props, no hands, no faces, no bust stands, no shadows, no branding, no text other than small design notes.
+
+Create one high-resolution, hand-drawn style jewellery design sketch on clean white paper with pure white background, precisely reflecting the chosen category, price range, theme, gemstones, and motifs. Keep the look professional, minimal, and suitable for a jewellery designer's catalog or client presentation.`;
 
   return prompt;
 }
