@@ -172,13 +172,15 @@ export function buildImagePrompt(request: DesignContext): string {
     }
   }
 
+  const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
+  
   const prompt = `Create a single jewellery design sketch: ${request.category}, ${request.theme} style.
 
 Design specifications:
 - Category: ${request.category}
 - Price Range: ${request.materialRatio}
 - Theme: ${request.theme}
-- Gemstones: ${request.stones && request.stones.length > 0 ? request.stones.join(", ") : "Designer's choice"}
+- Gemstones to include: ${stonesList.join(", ")}
 - Motifs: ${request.motifs.slice(0, 5).join(", ")}
 ${request.customNotes ? `- Notes: ${request.customNotes}` : ""}
 ${styleInspiration}
@@ -186,9 +188,11 @@ ${styleInspiration}
 Style requirements:
 - One front-view sketch only, centered on pure white background
 - Fine pencil line art with soft brown/gold outlines
-- Gemstones shown as simple shaded shapes (ovals, rounds, pears)
-- Clean, legible labels in English pointing to each stone type: "Ruby", "Emerald", "Polki", "Pearl", "Sapphire"
-- Labels must be readable English words, not decorative or stylized text
+- Include ONLY these gemstones in the design: ${stonesList.join(", ")}
+- Each gemstone must be visually distinct by color and shape
+- Add small text labels pointing to ONLY the stones that are actually in the design
+- Labels must match exactly: ${stonesList.map(s => `"${s}"`).join(", ")}
+- Do NOT add any other labels or text
 - No human body, no props, no shadows, no decorative borders
 - Professional jewellery designer catalog style`;
 
