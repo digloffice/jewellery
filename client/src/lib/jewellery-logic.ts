@@ -4,7 +4,7 @@ export type DesignRequest = {
   motifs: string[];
   materialRatio: string;
   customNotes?: string;
-  referenceImage?: string; // Just a placeholder for the logic
+  referenceImage?: string;
 };
 
 export type DesignResponse = {
@@ -28,7 +28,6 @@ const STYLE_RULES = `
 export function generateDesignLogic(request: DesignRequest): DesignResponse {
   const { category, theme, motifs, materialRatio, customNotes } = request;
 
-  // 1. Construct the Sketch Plan
   let sketchPlan = `Create a design for a **${category}** following the **${theme}** theme.\n\n`;
   
   sketchPlan += `**Structure & Layout:**\n`;
@@ -41,8 +40,8 @@ export function generateDesignLogic(request: DesignRequest): DesignResponse {
   sketchPlan += `\n**Motifs & Elements:**\n`;
   sketchPlan += `- Integrate the following motifs: ${motifs.join(', ')}.\n`;
   
-  if (theme === 'Modern CLO' && (motifs.includes('Peacock') || motifs.includes('Parrot') || motifs.includes('Elephant'))) {
-    sketchPlan += `- WARNING: Animals/Birds are NOT allowed in CLO designs. Converting to abstract interpretation of these forms.\n`;
+  if (theme === 'CLO' && motifs.some(m => MOTIF_GROUPS["Animal & Birds"].includes(m))) {
+    sketchPlan += `- WARNING: Animals/Birds are NOT allowed in CLO designs. Converting to abstract interpretation.\n`;
   }
 
   sketchPlan += `\n**Artistic Style:**\n`;
@@ -54,7 +53,6 @@ export function generateDesignLogic(request: DesignRequest): DesignResponse {
     sketchPlan += `\n**User Notes:**\n- ${customNotes}\n`;
   }
 
-  // 2. Construct the Image Generation Prompt
   let prompt = `Jewellery design sketch of a ${category}, ${theme} style. `;
   
   prompt += `Motifs: ${motifs.join(', ')}. `;
@@ -73,21 +71,36 @@ export function generateDesignLogic(request: DesignRequest): DesignResponse {
 }
 
 export const CATEGORIES = [
-  "Choker Set", "Necklace Set", "Long Necklace Set", "Earrings", "Bangles", 
-  "Rings", "Hathphool", "Maangtika", "Nath", "Kalangi", "Brooch", "Lapel Pin"
+  "Long Necklace Set", "Choker", "Necklace", "Bangle", "Hathphool", 
+  "Bracelet", "Ring", "Kantha", "Brooch", "Kalangi", 
+  "Ear Extensions", "Maangtika", "Sheesh Patti", "Buttons", "Nath", "Lapel Pin"
 ];
 
 export const THEMES = [
+  "WRD", "WRO", "CLO", "SOLD", "SOLO", "BRC", "BRP", "BRU",
   "Indian Heritage", "Modern", "Contemporary Luxury", "Bridal", "Bridal-Lite", "Festive", "Event"
 ];
 
-export const MOTIFS = [
-  "Lotus", "Paan", "Leaves", "Paisley", "Flowers", 
-  "Geometric", "Ovals", "Marquise", "Domes", "Arches", "Pears", "Jaali",
-  "Crescent Moon", "Peacock", "Parrot", "Elephant", "Butterfly"
-];
+export const MOTIF_GROUPS: Record<string, string[]> = {
+  "Nature Inspired": ["Lotus", "Leaves", "Cluster Flowers", "Paisley", "Paan"],
+  "Animal & Birds": ["Peacock", "Swan", "Parrot", "Butterfly", "Elephant"],
+  "Contemporary Forms": ["Geometric", "Domes", "Marquise", "Arches", "Scallops"],
+  "Celestial": ["Crescent Moon"]
+};
+
+export const MOTIFS = Object.values(MOTIF_GROUPS).flat();
 
 export const MATERIAL_RATIOS = [
   "Polki-Intensive (Bold shapes, bigger stones, dense)",
-  "Stone-Intensive (Lighter detailing, airy spacing)"
+  "Stone-Intensive (Lighter detailing, airy spacing)",
+  "50-55% Gold (High-value sets)"
+];
+
+export const STONE_PREFERENCES = [
+  "Emerald", "Ruby", "Sapphire", "Pink Tourmaline", 
+  "Navratna", "Amethyst", "Polki-intensive layouts"
+];
+
+export const PRICE_RANGES = [
+  "Up to 8L", "15L+", "Premium"
 ];

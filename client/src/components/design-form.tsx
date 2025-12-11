@@ -26,7 +26,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { 
   CATEGORIES, 
   THEMES, 
-  MOTIFS, 
+  MOTIF_GROUPS,
   MATERIAL_RATIOS, 
   DesignRequest 
 } from "@/lib/jewellery-logic";
@@ -240,40 +240,50 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
               render={() => (
                 <FormItem>
                   <FormLabel className="font-serif text-lg mb-2 block">Motifs</FormLabel>
-                  <div className="grid grid-cols-2 gap-2 max-h-48 overflow-y-auto p-2 border border-border/40 rounded-md bg-white/40">
-                    {MOTIFS.map((motif) => (
-                      <FormField
-                        key={motif}
-                        control={form.control}
-                        name="motifs"
-                        render={({ field }) => {
-                          return (
-                            <FormItem
+                  <div className="space-y-4 max-h-64 overflow-y-auto p-3 border border-border/40 rounded-md bg-white/40">
+                    {Object.entries(MOTIF_GROUPS).map(([groupName, motifs]) => (
+                      <div key={groupName} className="space-y-2">
+                        <h4 className="text-sm font-semibold text-foreground/80 border-b border-border/30 pb-1">
+                          {groupName}
+                        </h4>
+                        <div className="grid grid-cols-2 gap-1">
+                          {motifs.map((motif) => (
+                            <FormField
                               key={motif}
-                              className="flex flex-row items-start space-x-2 space-y-0 rounded-md border border-transparent hover:bg-secondary/20 p-2 transition-colors cursor-pointer"
-                            >
-                              <FormControl>
-                                <Checkbox
-                                  checked={field.value?.includes(motif)}
-                                  onCheckedChange={(checked) => {
-                                    return checked
-                                      ? field.onChange([...field.value, motif])
-                                      : field.onChange(
-                                          field.value?.filter(
-                                            (value) => value !== motif
-                                          )
-                                        );
-                                  }}
-                                  className="border-primary/40 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
-                                />
-                              </FormControl>
-                              <FormLabel className="font-normal cursor-pointer text-sm">
-                                {motif}
-                              </FormLabel>
-                            </FormItem>
-                          );
-                        }}
-                      />
+                              control={form.control}
+                              name="motifs"
+                              render={({ field }) => {
+                                return (
+                                  <FormItem
+                                    key={motif}
+                                    className="flex flex-row items-start space-x-2 space-y-0 rounded-md border border-transparent hover:bg-secondary/20 p-2 transition-colors cursor-pointer"
+                                  >
+                                    <FormControl>
+                                      <Checkbox
+                                        checked={field.value?.includes(motif)}
+                                        onCheckedChange={(checked) => {
+                                          return checked
+                                            ? field.onChange([...field.value, motif])
+                                            : field.onChange(
+                                                field.value?.filter(
+                                                  (value) => value !== motif
+                                                )
+                                              );
+                                        }}
+                                        className="border-primary/40 data-[state=checked]:bg-primary data-[state=checked]:border-primary"
+                                        data-testid={`checkbox-motif-${motif.toLowerCase().replace(/\s+/g, '-')}`}
+                                      />
+                                    </FormControl>
+                                    <FormLabel className="font-normal cursor-pointer text-sm">
+                                      {motif}
+                                    </FormLabel>
+                                  </FormItem>
+                                );
+                              }}
+                            />
+                          ))}
+                        </div>
+                      </div>
                     ))}
                   </div>
                   <FormMessage />
