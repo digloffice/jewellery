@@ -13,6 +13,11 @@ export interface VisionAnalysisResult {
   styleElements: string[];
   motifs: string[];
   structure: string;
+  lineStyle?: string;
+  coloringTechnique?: string;
+  labelStyle?: string;
+  gemstoneRendering?: string;
+  backgroundStyle?: string;
 }
 
 export interface DesignContext {
@@ -43,13 +48,19 @@ export async function analyzeReferenceImage(
               },
             },
             {
-              text: `You are an expert jewellery design analyst. Analyze this jewellery design sketch image and extract:
-1. A detailed description of the design
-2. Style elements (line weight, shading technique, rendering style)
-3. Motifs present (nature, geometric, celestial, etc.)
-4. Structural elements (symmetry, layout, pendant style, layering)
+              text: `You are an expert jewellery design analyst. Analyze this jewellery design sketch image and extract detailed style information:
 
-Respond in JSON format: { "description": string, "styleElements": string[], "motifs": string[], "structure": string }`,
+1. description: A detailed description of the design
+2. styleElements: List of style elements (line weight, shading technique, rendering style)
+3. motifs: Motifs present (nature, geometric, celestial, etc.)
+4. structure: Structural elements (symmetry, layout, pendant style, layering)
+5. lineStyle: Describe the line quality (e.g., "fine pencil lines in soft brown", "thin gold-toned outlines", "delicate hand-drawn strokes")
+6. coloringTechnique: How colors are applied (e.g., "soft watercolor washes", "light colored pencil shading", "pastel fills")
+7. labelStyle: If there are text labels, describe them (e.g., "cursive brown handwriting with thin pointing lines", "none")
+8. gemstoneRendering: How gemstones are drawn (e.g., "polki as irregular white shapes with subtle facets", "rubies as soft pink ovals")
+9. backgroundStyle: Background description (e.g., "pure white paper", "aged cream/beige paper", "vintage textured")
+
+Respond in JSON format: { "description": string, "styleElements": string[], "motifs": string[], "structure": string, "lineStyle": string, "coloringTechnique": string, "labelStyle": string, "gemstoneRendering": string, "backgroundStyle": string }`,
             },
           ],
         },
@@ -156,26 +167,55 @@ export function buildDesignContext(
   return context;
 }
 
-// Build a co motifsmprehensive prompt for image generation based on user's structured template
+// Build a comprehensive prompt for image generation with RAG-enhanced style transfer
 export function buildImagePrompt(request: DesignContext): string {
-  // Extract similar design inspiration if available
-  let styleInspiration = "";
+  // Extract detailed style information from similar designs in the reference library
+  let styleDetails = {
+    lineStyle: "fine pencil linework in soft brown/gold tones",
+    coloringTechnique: "soft watercolor washes with light colored-pencil shading",
+    labelStyle: "cursive brown handwriting with thin pointing lines",
+    gemstoneRendering: "polki as irregular white shapes, colored stones as soft watercolor fills",
+    backgroundStyle: "pure white paper"
+  };
+  
+  // Override defaults with actual reference library style if available
   if (request.similarDesigns && request.similarDesigns.length > 0) {
-    const keyElements: string[] = [];
-    request.similarDesigns.slice(0, 2).forEach((design) => {
-      if (design.styleElements && design.styleElements.length > 0) {
-        keyElements.push(...design.styleElements.slice(0, 2));
+    const refDesign = request.similarDesigns[0];
+    if (refDesign.lineStyle) styleDetails.lineStyle = refDesign.lineStyle;
+    if (refDesign.coloringTechnique) styleDetails.coloringTechnique = refDesign.coloringTechnique;
+    if (refDesign.labelStyle) styleDetails.labelStyle = refDesign.labelStyle;
+    if (refDesign.gemstoneRendering) styleDetails.gemstoneRendering = refDesign.gemstoneRendering;
+    if (refDesign.backgroundStyle) styleDetails.backgroundStyle = refDesign.backgroundStyle;
+  }
+  
+  // Build style inspiration from multiple references
+  let motifInspiration = "";
+  if (request.similarDesigns && request.similarDesigns.length > 0) {
+    const refMotifs: string[] = [];
+    request.similarDesigns.forEach((design) => {
+      if (design.motifs && design.motifs.length > 0) {
+        refMotifs.push(...design.motifs);
       }
     });
-    if (keyElements.length > 0) {
-      styleInspiration = `Take inspiration from these reference style elements: ${keyElements.slice(0, 4).join(", ")}. `;
+    if (refMotifs.length > 0) {
+      const uniqueMotifs = [...new Set(refMotifs)].slice(0, 5);
+      motifInspiration = ` Reference designs feature: ${uniqueMotifs.join(", ")}.`;
     }
   }
 
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
-  const prompt = `A beautiful hand-drawn jewellery design sketch of a traditional Indian ${request.category} on pure white background. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones. Fine pencil linework with soft watercolor coloring. Gold areas in warm brown tones. Small cursive handwritten labels in brown ink pointing ONLY to stones and motifs: ${stonesList.map(s => `"${s}"`).join(", ")}. Do not write any price, theme, occasion, or category text. Only label the gemstones and design elements. Professional jewellery designer catalog illustration. Clean white background.${request.customNotes ? ` ${request.customNotes}` : ""}`;
+  const prompt = `A beautiful hand-drawn jewellery design sketch of a traditional Indian ${request.category}. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones.${motifInspiration}
+
+EXACT ARTISTIC STYLE TO MATCH:
+- Lines: ${styleDetails.lineStyle}
+- Coloring: ${styleDetails.coloringTechnique}
+- Gemstones: ${styleDetails.gemstoneRendering}
+- Background: ${styleDetails.backgroundStyle}
+- Labels: ${styleDetails.labelStyle} - pointing ONLY to gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
+
+Do not write any price, theme, occasion, or category text. Only label the gemstones. Professional jewellery designer catalog illustration style.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
