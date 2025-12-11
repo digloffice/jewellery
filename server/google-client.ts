@@ -78,100 +78,40 @@ Respond in JSON format: { "description": string, "styleElements": string[], "mot
   }
 }
 
-// Generate multimodal embedding using Vertex AI multimodalembedding@001
-export async function generateMultimodalEmbedding(
-  input: { text?: string; imageBase64?: string },
-  dimension: number = 1408
-): Promise<number[]> {
+// Generate text embedding using Gemini API (works with API key, no GCP auth needed)
+export async function generateTextEmbedding(text: string): Promise<number[]> {
   try {
-    const endpoint = `https://${VERTEX_AI_LOCATION}-aiplatform.googleapis.com/v1/projects/${GOOGLE_CLOUD_PROJECT_ID}/locations/${VERTEX_AI_LOCATION}/publishers/google/models/multimodalembedding@001:predict`;
-
-    // Build the instance based on input type
-    const instance: any = {};
-    if (input.text) {
-      instance.text = input.text;
-    }
-    if (input.imageBase64) {
-      instance.image = {
-        bytesBase64Encoded: input.imageBase64,
-      };
-    }
-
-    const requestBody = {
-      instances: [instance],
-      parameters: {
-        dimension: dimension,
-      },
-    };
-
-    // Get access token using Application Default Credentials
-    const { GoogleAuth } = await import("google-auth-library");
-    const auth = new GoogleAuth({
-      scopes: ["https://www.googleapis.com/auth/cloud-platform"],
-    });
-    const client = await auth.getClient();
-    const headers = await client.getRequestHeaders();
-
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        ...headers,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(requestBody),
+    const response = await ai.models.embedContent({
+      model: "text-embedding-004",
+      contents: text,
     });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`Vertex AI API error: ${response.status} - ${errorText}`);
+    if (response.embeddings && response.embeddings.length > 0 && response.embeddings[0].values) {
+      const embedding = response.embeddings[0].values;
+      console.log(`Generated text embedding with ${embedding.length} dimensions`);
+      return embedding;
     }
 
-    const data = await response.json();
-    
-    // Parse embedding from Vertex AI response
-    // Vertex AI multimodalembedding@001 returns: predictions[0].imageEmbedding or predictions[0].textEmbedding (as direct arrays)
-    if (data.predictions && data.predictions[0]) {
-      const prediction = data.predictions[0];
-      
-      // Try different response formats
-      let embedding: number[] | undefined;
-      
-      // Format 1: Direct embedding arrays (imageEmbedding / textEmbedding)
-      if (prediction.imageEmbedding && Array.isArray(prediction.imageEmbedding)) {
-        embedding = prediction.imageEmbedding;
-      } else if (prediction.textEmbedding && Array.isArray(prediction.textEmbedding)) {
-        embedding = prediction.textEmbedding;
-      }
-      // Format 2: Nested embeddings array (embeddings[0].values)
-      else if (prediction.embeddings && Array.isArray(prediction.embeddings) && prediction.embeddings[0]?.values) {
-        embedding = prediction.embeddings[0].values;
-      }
-      
-      if (embedding && Array.isArray(embedding) && embedding.length > 0) {
-        console.log(`Generated embedding with ${embedding.length} dimensions`);
-        return embedding;
-      }
-      
-      // Log the actual response structure for debugging
-      console.error("Unexpected embedding response structure:", JSON.stringify(prediction).slice(0, 500));
-      throw new Error("Empty or invalid embedding returned from Vertex AI");
-    }
-    
-    console.error("No predictions in response:", JSON.stringify(data).slice(0, 500));
-    throw new Error("No embedding returned from Vertex AI");
+    throw new Error("No embedding returned from Gemini");
   } catch (error: any) {
-    throw new Error(`Failed to generate embedding: ${error.message}`);
+    throw new Error(`Failed to generate text embedding: ${error.message}`);
   }
 }
 
-// Generate text embedding (wrapper for text-only queries)
-export async function generateTextEmbedding(text: string): Promise<number[]> {
-  return generateMultimodalEmbedding({ text }, 1408);
-}
-
-// Generate image embedding (wrapper for image-only)
+// Generate image embedding by first analyzing the image, then embedding the description
 export async function generateImageEmbedding(imageBase64: string): Promise<number[]> {
-  return generateMultimodalEmbedding({ imageBase64 }, 1408);
+  try {
+    // First analyze the image to get a rich text description
+    const analysis = await analyzeReferenceImage(imageBase64);
+    
+    // Create a comprehensive text representation for embedding
+    const embeddingText = `${analysis.description} Style: ${analysis.styleElements.join(', ')}. Motifs: ${analysis.motifs.join(', ')}. Structure: ${analysis.structure}`;
+    
+    // Generate embedding from the text description
+    return generateTextEmbedding(embeddingText);
+  } catch (error: any) {
+    throw new Error(`Failed to generate image embedding: ${error.message}`);
+  }
 }
 
 // Build context from design request and similar references (for sketch plan)

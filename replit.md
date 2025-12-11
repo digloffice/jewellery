@@ -29,12 +29,12 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 - **Database**: PostgreSQL via Drizzle ORM
 - **Schema**: Three main tables - users, reference_images, and design_projects
-- **Vector Storage**: JSON file-based vector store for 1408-dimension Google multimodal embeddings (located at `data/vectors.json`)
+- **Vector Storage**: JSON file-based vector store for 3072-dimension Gemini text embeddings (located at `data/vectors.json`)
 - **File Storage**: Uploaded images stored in `uploads/` directory
 
 ### AI Integration (Google AI Services)
 - **Gemini Vision (gemini-2.5-flash)**: Analyzes reference images to extract design descriptions, style elements, motifs, and structural patterns
-- **Vertex AI Multimodal Embeddings (multimodalembedding@001)**: Generates 1408-dimension vectors from images and text for RAG-based similarity search
+- **Gemini Text Embeddings (text-embedding-004)**: Generates 3072-dimension vectors from text for RAG-based similarity search. Images are first analyzed by Gemini Vision, then the description is embedded.
 - **Gemini Image Generation (gemini-2.0-flash-preview-image-generation)**: Creates jewellery design sketches based on prompts
 - **RAG System**: Uses cosine similarity search to find similar reference designs from the library
 
@@ -51,8 +51,7 @@ Preferred communication style: Simple, everyday language.
 ## External Dependencies
 
 ### Third-Party Services
-- **Google Gemini API**: Vision analysis and image generation via @google/genai SDK
-- **Google Vertex AI**: Multimodal embeddings via REST API with Application Default Credentials
+- **Google Gemini API**: Vision analysis, text embeddings, and image generation via @google/genai SDK
 - **Google Drive API**: For importing reference images from Google Drive folders via Replit Connectors
 
 ### Database
@@ -71,8 +70,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Environment Variables Required
 - `DATABASE_URL`: PostgreSQL connection string
-- `GEMINI_API_KEY`: Google Gemini API key (from AI Studio)
-- `GOOGLE_CLOUD_PROJECT_ID`: Google Cloud project ID for Vertex AI
+- `GEMINI_API_KEY`: Google Gemini API key (from AI Studio - https://aistudio.google.com/apikey)
 - Replit-specific variables for Google Drive connector (`REPLIT_CONNECTORS_HOSTNAME`, `REPL_IDENTITY`)
 
 ### API Endpoints
@@ -88,6 +86,8 @@ Preferred communication style: Simple, everyday language.
 
 - **December 2024**: Migrated from OpenAI to Google AI services
   - Replaced OpenAI Vision with Gemini 2.5 Flash for image analysis
-  - Replaced OpenAI embeddings with Vertex AI multimodalembedding@001 (1408 dimensions)
-  - Replaced DALL-E 3 with Gemini image generation
+  - Replaced OpenAI embeddings with Gemini text-embedding-004 (3072 dimensions)
+  - Replaced DALL-E 3 with Gemini 2.0 Flash image generation
   - Added `/api/reembed-references` endpoint for migrating existing vectors
+  - Updated design form with grouped motif categories (Nature Inspired, Animal & Birds, Contemporary Forms, Celestial)
+  - Enhanced design prompt with full brand design brief including segment codes (WRD, CLO, BRU, etc.)
