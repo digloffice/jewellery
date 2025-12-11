@@ -30,7 +30,8 @@ import {
   MATERIAL_RATIOS,
   STONES,
   DesignRequest,
-  getThemePromptValue
+  getThemePromptValue,
+  getPriceRangePromptValue
 } from "@/lib/jewellery-logic";
 import { useToast } from "@/hooks/use-toast";
 
@@ -110,12 +111,17 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
       ? values.customTheme || "Custom Theme" 
       : getThemePromptValue(values.theme);
     
+    // Convert price range to prompt-friendly value
+    const priceRangeValue = values.materialRatio === "Other" 
+      ? values.customMaterialRatio || "Custom Price Range" 
+      : getPriceRangePromptValue(values.materialRatio);
+    
     const finalData: DesignRequest = {
       category: values.category === "Other" ? values.customCategory || "Custom Category" : values.category,
       theme: themeValue,
       motifs: values.motifs,
       stones: values.stones,
-      materialRatio: values.materialRatio === "Other" ? values.customMaterialRatio || "Custom Ratio" : values.materialRatio,
+      materialRatio: priceRangeValue,
       customNotes: values.customNotes
     };
     onSubmit(finalData, styleOverride?.file);
@@ -211,11 +217,11 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
               name="materialRatio"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel className="font-serif text-lg">Material Ratio</FormLabel>
+                  <FormLabel className="font-serif text-lg">Price Range</FormLabel>
                   <Select onValueChange={field.onChange} defaultValue={field.value}>
                     <FormControl>
                       <SelectTrigger className="bg-white/80 border-border/60 h-10">
-                        <SelectValue placeholder="Select density style" />
+                        <SelectValue placeholder="Select price range" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>

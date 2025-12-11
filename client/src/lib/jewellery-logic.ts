@@ -108,11 +108,17 @@ export const MOTIF_GROUPS: Record<string, string[]> = {
 
 export const MOTIFS = Object.values(MOTIF_GROUPS).flat();
 
-export const MATERIAL_RATIOS = [
-  "Polki-Intensive (Bold shapes, bigger stones, dense)",
-  "Stone-Intensive (Lighter detailing, airy spacing)",
-  "50-55% Gold (High-value sets)"
+export const PRICE_RANGE_OPTIONS = [
+  { display: "Up to 8 Lakhs", value: "Up to 8 Lakhs - Higher gold ratio (50-55% gold to stone)" },
+  { display: "15+ Lakhs", value: "15+ Lakhs Premium - Higher gold ratio (50-55% gold to stone)" },
 ];
+
+export const MATERIAL_RATIOS = PRICE_RANGE_OPTIONS.map(p => p.display);
+
+export function getPriceRangePromptValue(displayName: string): string {
+  const priceRange = PRICE_RANGE_OPTIONS.find(p => p.display === displayName);
+  return priceRange ? priceRange.value : displayName;
+}
 
 export const STONES = [
   "Emerald",
