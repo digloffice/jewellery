@@ -258,29 +258,7 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
         </div>
       </div>
 
-      <Tabs defaultValue="plan" className="w-full">
-        <TabsList className="w-full grid grid-cols-2 bg-white/60 border border-border/40">
-          <TabsTrigger value="plan" className="font-serif">Design Plan</TabsTrigger>
-          <TabsTrigger value="prompt" className="font-serif">Generation Prompt</TabsTrigger>
-        </TabsList>
-        <TabsContent value="plan" className="mt-4">
-          <div className="bg-white/60 border border-border/40 rounded-lg p-6 font-mono text-sm leading-relaxed whitespace-pre-wrap text-muted-foreground shadow-sm">
-            {result.sketchPlan}
-          </div>
-        </TabsContent>
-        <TabsContent value="prompt" className="mt-4">
-          <div className="bg-slate-900 text-slate-300 border border-slate-800 rounded-lg p-6 font-mono text-xs leading-relaxed shadow-inner relative group">
-            {result.imagePrompt}
-            <Button 
-              size="icon" 
-              className="absolute top-2 right-2 h-8 w-8 bg-slate-800 hover:bg-slate-700 text-slate-300"
-              onClick={() => navigator.clipboard.writeText(result.imagePrompt)}
-            >
-              <Copy className="w-3 h-3" />
-            </Button>
-          </div>
-        </TabsContent>
-      </Tabs>
+      
     </motion.div>
   );
 }
