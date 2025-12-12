@@ -230,14 +230,12 @@ ARTISTIC STYLE:
 LABELING REQUIREMENTS (CRITICAL):
 - Use elegant cursive handwriting in PURE BLACK (#000000) ink
 - Draw thin black pointing lines from each label to the element
-- ACCURACY IS ESSENTIAL: Each label must point to the CORRECT element type
-  * Stone labels (${stonesList.join(", ")}): Point ONLY to the actual gemstones, identify by color/shape
-  * Motif labels (${motifsList.join(", ")}): Point ONLY to the decorative motif patterns, NOT to stones
-- ${stonesList.map(s => `"${s}"`).join(", ")} = gemstones (colored/faceted elements)
-- ${motifsList.map(m => `"${m}"`).join(", ")} = decorative patterns/shapes in the metalwork
-- Do NOT mislabel: A lotus motif is the FLOWER SHAPE in gold, not a purple stone
-- Place labels around the outer edges with lines pointing precisely to each element
-- Verify each label points to the correct type before finalizing
+- ONLY LABEL THE GEMSTONES - do NOT label motifs
+- Gemstones to label: ${stonesList.map(s => `"${s}"`).join(", ")}
+- Point each stone label to the COLORED GEM it represents (the shiny, faceted, colored stones)
+- Do NOT label the gold metalwork patterns, scrollwork, or decorative shapes
+- Each label line must end exactly at the gemstone it identifies
+- Place stone labels around the outer edges pointing inward to the gems
 
 Professional jewellery designer catalog illustration. Do NOT include any text for price, theme, occasion, category, or designer signature.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
