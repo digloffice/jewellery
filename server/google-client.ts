@@ -226,7 +226,16 @@ ARTISTIC STYLE:
 - Lines: ${styleDetails.lineStyle}
 - Coloring: ${styleDetails.coloringTechnique}
 - Gemstones: ${styleDetails.gemstoneRendering}
-- Labels: Cursive brown handwriting with thin pointing lines - ONLY label gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
+
+LABELING REQUIREMENTS (CRITICAL):
+- Use elegant cursive handwriting in brown/sepia pencil color
+- Draw thin, precise pointing lines from each label to the EXACT location of the element
+- Label EACH gemstone type where it appears: ${stonesList.map(s => `"${s}"`).join(", ")}
+- Label EACH motif element where it appears: ${motifsList.map(m => `"${m}"`).join(", ")}
+- Pointing lines must connect directly to the stone or motif being labeled, NOT to empty space
+- Place labels around the edges of the design, with lines pointing inward to the elements
+- Each label should point to a VISIBLE instance of that stone or motif in the design
+- Do NOT label things that are not visible in the design
 
 Professional jewellery designer catalog illustration. Do NOT include any text for price, theme, occasion, category, or designer signature.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
