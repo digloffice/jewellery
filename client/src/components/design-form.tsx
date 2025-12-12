@@ -148,7 +148,7 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                         <SelectValue placeholder="Select jewellery type" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="max-h-[200px]">
                       {CATEGORIES.map((cat) => (
                         <SelectItem key={cat} value={cat}>{cat}</SelectItem>
                       ))}
@@ -186,7 +186,7 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                         <SelectValue placeholder="Select design theme" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="max-h-[200px]">
                       {THEMES.map((theme) => (
                         <SelectItem key={theme} value={theme}>{theme}</SelectItem>
                       ))}
@@ -224,7 +224,7 @@ export function DesignForm({ onSubmit, isGenerating }: DesignFormProps) {
                         <SelectValue placeholder="Select price range" />
                       </SelectTrigger>
                     </FormControl>
-                    <SelectContent>
+                    <SelectContent className="max-h-[200px]">
                       {MATERIAL_RATIOS.map((ratio) => (
                         <SelectItem key={ratio} value={ratio}>{ratio}</SelectItem>
                       ))}
