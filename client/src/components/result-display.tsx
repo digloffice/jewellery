@@ -218,7 +218,15 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
               size="icon" 
               variant="secondary" 
               className="bg-white/90 shadow-sm hover:bg-white"
-              onClick={() => window.open(currentImage, '_blank')}
+              onClick={() => {
+                if (!currentImage) return;
+                const link = document.createElement('a');
+                link.href = currentImage;
+                link.download = `jewellery-design-${Date.now()}.png`;
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+              }}
               data-testid="button-download-sketch"
             >
               <Download className="w-4 h-4 text-foreground" />

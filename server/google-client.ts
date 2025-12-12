@@ -206,12 +206,21 @@ export function buildImagePrompt(request: DesignContext): string {
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
+  // Add category-specific instructions
+  let categorySpecificRules = "";
+  const categoryLower = request.category.toLowerCase();
+  if (categoryLower.includes("necklace set") || categoryLower.includes("necklace_set")) {
+    categorySpecificRules = "\n- IMPORTANT: A necklace set includes EXACTLY ONE necklace and EXACTLY TWO matching earrings (one pair). Do NOT draw more than 2 earrings.";
+  } else if (categoryLower.includes("set")) {
+    categorySpecificRules = "\n- For sets with earrings, include EXACTLY TWO earrings (one matching pair).";
+  }
+
   const prompt = `FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indian ${request.category}. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones.${motifInspiration}
 
 CRITICAL REQUIREMENTS:
 - VIEW: Flat front-view orthographic illustration, NOT at an angle, NOT photographed on a surface
 - BACKGROUND: Pure solid white background (#FFFFFF), NO aged paper, NO texture, NO shadows, NO surface
-- NO signatures, NO watermarks, NO artist names, NO dates anywhere in the image
+- NO signatures, NO watermarks, NO artist names, NO dates anywhere in the image${categorySpecificRules}
 
 ARTISTIC STYLE:
 - Lines: ${styleDetails.lineStyle}
