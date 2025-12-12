@@ -220,7 +220,8 @@ export function buildImagePrompt(request: DesignContext): string {
 CRITICAL REQUIREMENTS:
 - VIEW: Flat front-view orthographic illustration, NOT at an angle, NOT photographed on a surface
 - BACKGROUND: Pure solid white background (#FFFFFF), NO aged paper, NO texture, NO shadows, NO surface
-- NO signatures, NO watermarks, NO artist names, NO dates anywhere in the image${categorySpecificRules}
+- NO signatures, NO watermarks, NO artist names, NO dates anywhere in the image
+- COMPLETE DESIGN: Show the ENTIRE jewellery piece with NO cutoffs - the full design must be visible including the complete chain/hook at the top, all edges must be fully within the frame${categorySpecificRules}
 
 ARTISTIC STYLE:
 - Lines: ${styleDetails.lineStyle}
