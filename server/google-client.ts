@@ -228,14 +228,16 @@ ARTISTIC STYLE:
 - Gemstones: ${styleDetails.gemstoneRendering}
 
 LABELING REQUIREMENTS (CRITICAL):
-- Use elegant cursive handwriting in brown/sepia pencil color
-- Draw thin, precise pointing lines from each label to the EXACT location of the element
-- Label EACH gemstone type where it appears: ${stonesList.map(s => `"${s}"`).join(", ")}
-- Label EACH motif element where it appears: ${motifsList.map(m => `"${m}"`).join(", ")}
-- Pointing lines must connect directly to the stone or motif being labeled, NOT to empty space
-- Place labels around the edges of the design, with lines pointing inward to the elements
-- Each label should point to a VISIBLE instance of that stone or motif in the design
-- Do NOT label things that are not visible in the design
+- Use elegant cursive handwriting in PURE BLACK (#000000) ink
+- Draw thin black pointing lines from each label to the element
+- ACCURACY IS ESSENTIAL: Each label must point to the CORRECT element type
+  * Stone labels (${stonesList.join(", ")}): Point ONLY to the actual gemstones, identify by color/shape
+  * Motif labels (${motifsList.join(", ")}): Point ONLY to the decorative motif patterns, NOT to stones
+- ${stonesList.map(s => `"${s}"`).join(", ")} = gemstones (colored/faceted elements)
+- ${motifsList.map(m => `"${m}"`).join(", ")} = decorative patterns/shapes in the metalwork
+- Do NOT mislabel: A lotus motif is the FLOWER SHAPE in gold, not a purple stone
+- Place labels around the outer edges with lines pointing precisely to each element
+- Verify each label points to the correct type before finalizing
 
 Professional jewellery designer catalog illustration. Do NOT include any text for price, theme, occasion, category, or designer signature.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
