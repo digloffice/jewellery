@@ -398,6 +398,67 @@ export async function registerRoutes(
     }
   });
 
+  // Save design to organized folder structure: designs/{category}/{theme}/
+  app.post("/api/design-projects/:id/save", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { iterationIndex } = req.body; // Optional: which iteration to save (0 = original)
+      
+      // Get the design project to get category and theme
+      const project = await storage.getDesignProject(id);
+      if (!project) {
+        return res.status(404).json({ error: "Design project not found" });
+      }
+
+      // Get the correct image URL from server-side data (not from client)
+      let sourceUrl = project.generatedImageUrl;
+      if (typeof iterationIndex === 'number' && iterationIndex > 0) {
+        const iterations = await storage.getDesignIterations(id);
+        const iteration = iterations[iterationIndex - 1]; // iterationIndex 1 = first edit
+        if (iteration) {
+          sourceUrl = iteration.resultImageUrl;
+        }
+      }
+
+      if (!sourceUrl) {
+        return res.status(400).json({ error: "No image to save" });
+      }
+
+      // Security: Validate that source is within uploads directory
+      const normalizedSource = path.normalize(sourceUrl.startsWith('/') ? `.${sourceUrl}` : sourceUrl);
+      if (!normalizedSource.startsWith('uploads/') && !normalizedSource.startsWith('./uploads/')) {
+        return res.status(400).json({ error: "Invalid image path" });
+      }
+
+      // Sanitize category and theme for folder names (remove special chars, replace spaces)
+      const sanitize = (str: string) => str.replace(/[^a-zA-Z0-9\s]/g, '').replace(/\s+/g, '_');
+      const categoryFolder = sanitize(project.category);
+      const themeFolder = sanitize(project.theme);
+
+      // Create folder structure: designs/{category}/{theme}/
+      const designsDir = path.join("designs", categoryFolder, themeFolder);
+      await fs.mkdir(designsDir, { recursive: true });
+
+      // Generate unique filename
+      const timestamp = Date.now();
+      const filename = `design_${timestamp}.png`;
+      const destPath = path.join(designsDir, filename);
+
+      // Copy the image from uploads to designs folder
+      await fs.copyFile(normalizedSource, destPath);
+
+      res.json({
+        success: true,
+        savedPath: `/${destPath}`,
+        folder: `designs/${categoryFolder}/${themeFolder}`,
+        filename
+      });
+    } catch (error: any) {
+      console.error("Error saving design:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Import images from Google Drive folder
   app.post("/api/import-from-drive", async (req, res) => {
     try {

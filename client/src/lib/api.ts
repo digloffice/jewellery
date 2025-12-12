@@ -193,6 +193,30 @@ export async function getDesignIterations(designId: string): Promise<DesignItera
   return response.json();
 }
 
+export interface SaveDesignResult {
+  success: boolean;
+  savedPath: string;
+  folder: string;
+  filename: string;
+}
+
+export async function saveDesign(designId: string, iterationIndex?: number): Promise<SaveDesignResult> {
+  const response = await fetch(`/api/design-projects/${designId}/save`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ iterationIndex }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json();
+    throw new Error(error.error || 'Failed to save design');
+  }
+
+  return response.json();
+}
+
 export interface ReembedResult {
   message: string;
   total: number;

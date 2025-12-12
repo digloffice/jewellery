@@ -1,11 +1,11 @@
 import { motion } from "framer-motion";
-import { Download, Copy, Maximize2, Pencil, Loader2, History, ChevronLeft, ChevronRight } from "lucide-react";
+import { Download, Copy, Maximize2, Pencil, Loader2, History, ChevronLeft, ChevronRight, Save, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { type DesignGenerationResponse, type DesignIteration, editDesign, getDesignIterations } from "@/lib/api";
+import { type DesignGenerationResponse, type DesignIteration, editDesign, getDesignIterations, saveDesign } from "@/lib/api";
 import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -22,6 +22,8 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
   const [iterations, setIterations] = useState<DesignIteration[]>([]);
   const [currentImageIndex, setCurrentImageIndex] = useState(0);
   const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [savedPath, setSavedPath] = useState<string | null>(null);
   const { toast } = useToast();
 
   const allImages = result ? [
@@ -39,6 +41,7 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
     if (result?.id) {
       getDesignIterations(result.id).then(setIterations).catch(console.error);
       setCurrentImageIndex(0);
+      setSavedPath(null); // Reset saved state for new design
     }
   }, [result?.id]);
 
@@ -62,6 +65,25 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
       toast({ title: "Edit failed", description: error.message, variant: "destructive" });
     } finally {
       setIsEditing(false);
+    }
+  };
+
+  const handleSave = async () => {
+    if (!result?.id) return;
+    
+    setIsSaving(true);
+    try {
+      // Pass the current image index (0 = original, 1+ = iterations)
+      const saveResult = await saveDesign(result.id, currentImageIndex);
+      setSavedPath(saveResult.folder);
+      toast({ 
+        title: "Design saved!", 
+        description: `Saved to ${saveResult.folder}` 
+      });
+    } catch (error: any) {
+      toast({ title: "Save failed", description: error.message, variant: "destructive" });
+    } finally {
+      setIsSaving(false);
     }
   };
 
@@ -200,6 +222,22 @@ export function ResultDisplay({ result, category }: ResultDisplayProps) {
               data-testid="button-download-sketch"
             >
               <Download className="w-4 h-4 text-foreground" />
+            </Button>
+            <Button 
+              size="icon" 
+              variant="secondary" 
+              className={`shadow-sm ${savedPath ? 'bg-green-100 hover:bg-green-200' : 'bg-white/90 hover:bg-white'}`}
+              onClick={handleSave}
+              disabled={isSaving}
+              data-testid="button-save-design"
+            >
+              {isSaving ? (
+                <Loader2 className="w-4 h-4 text-foreground animate-spin" />
+              ) : savedPath ? (
+                <Check className="w-4 h-4 text-green-600" />
+              ) : (
+                <Save className="w-4 h-4 text-foreground" />
+              )}
             </Button>
             <Button 
               size="icon" 
