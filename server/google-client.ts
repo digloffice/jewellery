@@ -206,39 +206,53 @@ export function buildImagePrompt(request: DesignContext): string {
   const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
   const motifsList = request.motifs.slice(0, 5);
   
-  // Add category-specific instructions
-  let categorySpecificRules = "";
+  // Build layout and composition rules based on category
   const categoryLower = request.category.toLowerCase();
-  if (categoryLower.includes("necklace set") || categoryLower.includes("necklace_set")) {
-    categorySpecificRules = "\n- IMPORTANT: A necklace set includes EXACTLY ONE necklace and EXACTLY TWO matching earrings (one pair). Do NOT draw more than 2 earrings.";
-  } else if (categoryLower.includes("set")) {
-    categorySpecificRules = "\n- For sets with earrings, include EXACTLY TWO earrings (one matching pair).";
+  const isNecklaceSet = categoryLower.includes("necklace set") || categoryLower.includes("necklace_set");
+  const isSet = categoryLower.includes("set");
+  
+  // Lead with HARD CONSTRAINTS first (most important rules)
+  let hardConstraints = `
+===== MANDATORY CONSTRAINTS (MUST FOLLOW) =====
+1. CANVAS: Use the FULL canvas area. Leave 5% margin on all sides.
+2. COMPOSITION: Center the main piece. NO cropping, NO cutoffs at ANY edge.
+3. COMPLETE: The ENTIRE design must be visible - full chain, full hooks, full pendant.`;
+
+  if (isNecklaceSet) {
+    hardConstraints += `
+4. EARRING COUNT: EXACTLY 2 EARRINGS TOTAL. NOT 3, NOT 4, ONLY 2.
+   - ONE earring on the LEFT side of the necklace
+   - ONE earring on the RIGHT side of the necklace
+   - These are a MATCHING PAIR. Do NOT add extra earrings.
+5. LAYOUT: Necklace in CENTER, one earring LEFT, one earring RIGHT.`;
+  } else if (isSet) {
+    hardConstraints += `
+4. EARRING COUNT: If earrings are included, show EXACTLY 2 (one matching pair).`;
   }
 
-  const prompt = `FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indian ${request.category}. The design features ${motifsList.join(" and ")} motifs with ${stonesList.join(", ")} gemstones.${motifInspiration}
+  const prompt = `${hardConstraints}
+===== END MANDATORY CONSTRAINTS =====
 
-CRITICAL REQUIREMENTS:
-- VIEW: Flat front-view orthographic illustration, NOT at an angle, NOT photographed on a surface
-- BACKGROUND: Pure solid white background (#FFFFFF), NO aged paper, NO texture, NO shadows, NO surface
-- NO signatures, NO watermarks, NO artist names, NO dates anywhere in the image
-- COMPLETE DESIGN: Show the ENTIRE jewellery piece with NO cutoffs - the full design must be visible including the complete chain/hook at the top, all edges must be fully within the frame${categorySpecificRules}
+Create a FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indian ${request.category}.
 
-ARTISTIC STYLE:
+DESIGN ELEMENTS:
+- Motifs: ${motifsList.join(", ")}
+- Gemstones: ${stonesList.join(", ")}${motifInspiration}
+
+VISUAL STYLE:
+- View: Flat orthographic front view (not angled, not photographed)
+- Background: Pure white (#FFFFFF), no texture, no shadows
 - Lines: ${styleDetails.lineStyle}
 - Coloring: ${styleDetails.coloringTechnique}
 - Gemstones: ${styleDetails.gemstoneRendering}
 
-LABELING REQUIREMENTS (CRITICAL):
-- Use elegant cursive handwriting in PURE BLACK (#000000) ink
-- Draw thin black pointing lines from each label to the element
-- ONLY LABEL THE GEMSTONES - do NOT label motifs
-- Gemstones to label: ${stonesList.map(s => `"${s}"`).join(", ")}
-- Point each stone label to the COLORED GEM it represents (the shiny, faceted, colored stones)
-- Do NOT label the gold metalwork patterns, scrollwork, or decorative shapes
-- Each label line must end exactly at the gemstone it identifies
-- Place stone labels around the outer edges pointing inward to the gems
+LABELS:
+- Use BLACK (#000000) cursive handwriting
+- Label ONLY gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
+- Draw thin lines pointing from labels to the actual gems
+- Do NOT label motifs or metalwork
 
-Professional jewellery designer catalog illustration. Do NOT include any text for price, theme, occasion, category, or designer signature.${request.customNotes ? ` ${request.customNotes}` : ""}`;
+NO signatures, watermarks, prices, or category text.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
