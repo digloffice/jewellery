@@ -84,10 +84,18 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **December 2024**: Two-Step Labeling System
+  - Implemented programmatic labeling using Gemini Vision + Sharp
+  - Image generation prompt now produces clean designs WITHOUT labels
+  - After generation, `analyzeImageForStoneLabels()` uses Gemini Vision to detect stone positions
+  - `addLabelsToImage()` uses Sharp to overlay black labels with pointing lines
+  - Labels styled in cursive font (Brush Script MT) with pure black color (#000000)
+  - Fallback: if labeling fails, the clean unlabeled image is returned
+
 - **December 2024**: Migrated from OpenAI to Google AI services
   - Replaced OpenAI Vision with Gemini 2.5 Flash for image analysis
   - Replaced OpenAI embeddings with Gemini text-embedding-004 (3072 dimensions)
-  - Replaced DALL-E 3 with Imagen 3 for image generation
+  - Replaced DALL-E 3 with Gemini 3 Pro Image Preview for image generation
   - Added `/api/reembed-references` endpoint for migrating existing vectors
   - Updated design form with grouped motif categories (Nature Inspired, Animal & Birds, Contemporary Forms, Celestial)
   - Enhanced design prompt with full brand design brief including segment codes (WRD, CLO, BRU, etc.)
