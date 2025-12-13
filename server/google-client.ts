@@ -203,7 +203,11 @@ export function buildImagePrompt(request: DesignContext): string {
     }
   }
 
-  const stonesList = request.stones && request.stones.length > 0 ? request.stones : ["Polki", "Ruby", "Emerald"];
+  // Always include Polki stone (at least 20% of design)
+  let stonesList = request.stones && request.stones.length > 0 ? [...request.stones] : ["Ruby", "Emerald"];
+  if (!stonesList.map(s => s.toLowerCase()).includes("polki")) {
+    stonesList.unshift("Polki"); // Add Polki at the beginning
+  }
   const motifsList = request.motifs.slice(0, 5);
   
   // Build layout and composition rules based on category
@@ -237,7 +241,8 @@ Create a FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indi
 
 DESIGN ELEMENTS:
 - Motifs: ${motifsList.join(", ")}
-- Gemstones: ${stonesList.join(", ")}${motifInspiration}
+- Gemstones: ${stonesList.join(", ")}
+- MANDATORY: Include POLKI stones in at least 20% of the design (uncut diamond/white irregular stones)${motifInspiration}
 
 VISUAL STYLE:
 - View: Flat orthographic front view (not angled, not photographed)
