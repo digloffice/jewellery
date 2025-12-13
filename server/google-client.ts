@@ -1,6 +1,7 @@
 import { GoogleGenAI } from "@google/genai";
 import * as fs from "fs";
 import * as path from "path";
+import sharp from "sharp";
 
 // Initialize Gemini client for image generation and vision analysis
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
@@ -251,19 +252,148 @@ VISUAL STYLE:
 - Coloring: ${styleDetails.coloringTechnique}
 - Gemstones: ${styleDetails.gemstoneRendering}
 
-LABELS:
-- Use BLACK (#000000) cursive handwriting
-- Label ONLY gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
-- Draw thin lines pointing from labels to the actual gems
-- Do NOT label motifs or metalwork
-
-NO signatures, watermarks, prices, or category text.${request.customNotes ? ` ${request.customNotes}` : ""}`;
+NO labels, NO text, NO signatures, NO watermarks, NO prices on the design itself.
+Generate a CLEAN design without any annotations - labels will be added separately.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
 
+// Interface for stone label coordinates from Vision analysis
+export interface StoneLabelInfo {
+  stoneType: string;
+  x: number; // Normalized 0-1
+  y: number; // Normalized 0-1
+  confidence: number;
+}
+
+// Analyze generated image to find stone locations for labeling
+export async function analyzeImageForStoneLabels(
+  imagePath: string,
+  stonesList: string[]
+): Promise<StoneLabelInfo[]> {
+  try {
+    const fullPath = imagePath.startsWith("/") ? `.${imagePath}` : imagePath;
+    if (!fs.existsSync(fullPath)) {
+      console.error(`Image not found for analysis: ${fullPath}`);
+      return [];
+    }
+
+    const imageBuffer = fs.readFileSync(fullPath);
+    const base64Image = imageBuffer.toString("base64");
+
+    const stonesPrompt = stonesList.map(s => `"${s}"`).join(", ");
+    
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [{
+        role: "user",
+        parts: [
+          { inlineData: { data: base64Image, mimeType: "image/png" } },
+          { text: `Analyze this jewellery design image and identify the locations of these gemstones: ${stonesPrompt}.
+
+For EACH stone type that you can identify in the image, provide its center location as normalized coordinates (0-1 range where 0,0 is top-left and 1,1 is bottom-right).
+
+Only include stones you can clearly see. Pick ONE representative location for each stone type (preferably a prominent, clearly visible instance).
+
+Respond ONLY with valid JSON array: [{"stoneType": "Polki", "x": 0.5, "y": 0.3, "confidence": 0.9}, ...]
+
+If no stones are visible, return empty array: []` }
+        ]
+      }],
+      config: { responseMimeType: "application/json" }
+    });
+
+    let responseText = "";
+    if (response.candidates && response.candidates[0]?.content?.parts) {
+      for (const part of response.candidates[0].content.parts) {
+        if (part.text) responseText += part.text;
+      }
+    }
+
+    const labels: StoneLabelInfo[] = JSON.parse(responseText);
+    
+    // Validate and clamp coordinates
+    return labels.filter(l => 
+      l.stoneType && 
+      typeof l.x === 'number' && 
+      typeof l.y === 'number' &&
+      l.confidence > 0.5
+    ).map(l => ({
+      stoneType: l.stoneType,
+      x: Math.max(0.05, Math.min(0.95, l.x)),
+      y: Math.max(0.05, Math.min(0.95, l.y)),
+      confidence: l.confidence
+    }));
+  } catch (error: any) {
+    console.error("Stone label analysis failed:", error.message);
+    return [];
+  }
+}
+
+// Add labels to image using Sharp
+export async function addLabelsToImage(
+  imagePath: string,
+  labels: StoneLabelInfo[]
+): Promise<string> {
+  try {
+    if (labels.length === 0) return imagePath;
+
+    const fullPath = imagePath.startsWith("/") ? `.${imagePath}` : imagePath;
+    const image = sharp(fullPath);
+    const metadata = await image.metadata();
+    const width = metadata.width || 1024;
+    const height = metadata.height || 1024;
+
+    // Build SVG overlay with labels and pointing lines
+    let svgElements = '';
+    
+    labels.forEach((label, index) => {
+      const stoneX = Math.round(label.x * width);
+      const stoneY = Math.round(label.y * height);
+      
+      // Calculate label position (offset to the side, alternating left/right)
+      const isLeftSide = label.x < 0.5;
+      const labelOffsetX = isLeftSide ? -80 : 80;
+      const labelOffsetY = (index % 2 === 0) ? -30 : 30;
+      
+      const labelX = stoneX + labelOffsetX;
+      const labelY = stoneY + labelOffsetY;
+      
+      // Clamp label position to stay within bounds
+      const clampedLabelX = Math.max(60, Math.min(width - 60, labelX));
+      const clampedLabelY = Math.max(20, Math.min(height - 20, labelY));
+      
+      // Draw pointing line
+      svgElements += `<line x1="${stoneX}" y1="${stoneY}" x2="${clampedLabelX}" y2="${clampedLabelY}" stroke="#000000" stroke-width="1.5"/>`;
+      
+      // Draw small circle at stone location
+      svgElements += `<circle cx="${stoneX}" cy="${stoneY}" r="3" fill="#000000"/>`;
+      
+      // Draw label text (italic serif for cursive-like appearance)
+      const textAnchor = isLeftSide ? "end" : "start";
+      svgElements += `<text x="${clampedLabelX}" y="${clampedLabelY - 5}" font-family="'Brush Script MT', 'Segoe Script', 'Comic Sans MS', cursive" font-size="20" fill="#000000" text-anchor="${textAnchor}">${label.stoneType}</text>`;
+    });
+
+    const svgOverlay = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">${svgElements}</svg>`;
+
+    // Composite the SVG overlay onto the image
+    const timestamp = Date.now();
+    const labeledFilename = `labeled_${timestamp}.png`;
+    const labeledPath = path.join("uploads", labeledFilename);
+
+    await image
+      .composite([{ input: Buffer.from(svgOverlay), top: 0, left: 0 }])
+      .toFile(labeledPath);
+
+    return `/uploads/${labeledFilename}`;
+  } catch (error: any) {
+    console.error("Failed to add labels to image:", error.message);
+    return imagePath; // Return original if labeling fails
+  }
+}
+
 // Generate jewellery sketch using Gemini 3 Pro Image Preview (superior text rendering and reasoning)
-export async function generateJewellerySketch(prompt: string): Promise<string> {
+export async function generateJewellerySketch(prompt: string, stonesList?: string[]): Promise<string> {
   try {
     // Use Gemini 3 Pro Image Preview for best text rendering and multi-turn reasoning
     const response = await ai.models.generateContent({
@@ -296,15 +426,34 @@ export async function generateJewellerySketch(prompt: string): Promise<string> {
       throw new Error("No image data in Gemini 3 Pro Image response");
     }
 
-    // Save the image to uploads directory and return the path
+    // Save the raw image to uploads directory
     const timestamp = Date.now();
     const filename = `generated_${timestamp}.png`;
     const filepath = path.join("uploads", filename);
 
     fs.writeFileSync(filepath, imageData);
 
-    // Return the URL path that the frontend can access
-    return `/uploads/${filename}`;
+    const rawImageUrl = `/uploads/${filename}`;
+
+    // If stonesList provided, analyze and add labels
+    if (stonesList && stonesList.length > 0) {
+      try {
+        console.log("Analyzing image for stone labels...");
+        const labels = await analyzeImageForStoneLabels(rawImageUrl, stonesList);
+        
+        if (labels.length > 0) {
+          console.log(`Found ${labels.length} stones to label:`, labels.map(l => l.stoneType));
+          const labeledImageUrl = await addLabelsToImage(rawImageUrl, labels);
+          return labeledImageUrl;
+        } else {
+          console.log("No stones detected for labeling, returning raw image");
+        }
+      } catch (labelError: any) {
+        console.error("Labeling failed, returning raw image:", labelError.message);
+      }
+    }
+
+    return rawImageUrl;
   } catch (error: any) {
     throw new Error(`Failed to generate image with Gemini 3 Pro: ${error.message}`);
   }

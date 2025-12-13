@@ -286,8 +286,16 @@ export async function registerRoutes(
       // Generate condensed image prompt for Gemini (under 4000 chars)
       const imagePrompt = buildImagePrompt(context);
 
-      // Generate the actual image using Gemini
-      const generatedImageUrl = await generateJewellerySketch(imagePrompt);
+      // Build stones list for labeling (always include Polki)
+      let stonesList = validatedData.stones && validatedData.stones.length > 0 
+        ? [...validatedData.stones] 
+        : ["Ruby", "Emerald"];
+      if (!stonesList.map(s => s.toLowerCase()).includes("polki")) {
+        stonesList.unshift("Polki");
+      }
+
+      // Generate the actual image using Gemini, then analyze and add labels
+      const generatedImageUrl = await generateJewellerySketch(imagePrompt, stonesList);
 
       // Save to database
       const designProject = await storage.createDesignProject({
