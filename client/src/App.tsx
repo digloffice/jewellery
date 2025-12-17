@@ -5,6 +5,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import References from "@/pages/references";
+import Comparison from "@/pages/comparison";
 import NotFound from "@/pages/not-found";
 
 function Router() {
@@ -12,6 +13,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/references" component={References} />
+      <Route path="/comparison" component={Comparison} />
       <Route component={NotFound} />
     </Switch>
   );

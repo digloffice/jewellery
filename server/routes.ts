@@ -310,6 +310,89 @@ export async function registerRoutes(
     }
   });
 
+  // Generate comparison - two designs: with references and without references
+  app.post("/api/generate-comparison", async (req, res) => {
+    try {
+      const { category, theme, motifs, stones, materialRatio, customNotes } = req.body;
+
+      const validatedData = designProjectInputSchema.parse({
+        category,
+        theme,
+        motifs: motifs || [],
+        stones: stones || [],
+        materialRatio,
+        customNotes
+      });
+
+      // Extract theme code for filtering
+      const themeMapping = THEME_CODES.find(t => t.name === validatedData.theme);
+      const themeCode = themeMapping?.code || null;
+
+      // Search for similar designs from Reference Library
+      const queryText = `${validatedData.category} ${validatedData.theme} ${validatedData.motifs.join(' ')} ${validatedData.customNotes || ''}`;
+      const queryEmbedding = await generateTextEmbedding(queryText);
+      const similarResults = await searchSimilarVectors(queryEmbedding, 3, themeCode || undefined);
+      const similarDesigns = similarResults.map(result => ({
+        ...result.metadata,
+        similarity: Math.round(result.similarity * 100)
+      }));
+
+      // Context WITH references
+      const contextWithRefs: DesignContext = {
+        category: validatedData.category,
+        theme: validatedData.theme,
+        motifs: validatedData.motifs,
+        stones: validatedData.stones || [],
+        materialRatio: validatedData.materialRatio,
+        customNotes: validatedData.customNotes ?? undefined,
+        similarDesigns: similarDesigns
+      };
+
+      // Context WITHOUT references (empty similarDesigns = uses defaults)
+      const contextWithoutRefs: DesignContext = {
+        category: validatedData.category,
+        theme: validatedData.theme,
+        motifs: validatedData.motifs,
+        stones: validatedData.stones || [],
+        materialRatio: validatedData.materialRatio,
+        customNotes: validatedData.customNotes ?? undefined,
+        similarDesigns: []
+      };
+
+      // Build prompts for both
+      const promptWithRefs = buildImagePrompt(contextWithRefs);
+      const promptWithoutRefs = buildImagePrompt(contextWithoutRefs);
+
+      // Generate both images in parallel
+      const [imageWithRefs, imageWithoutRefs] = await Promise.all([
+        generateJewellerySketch(promptWithRefs),
+        generateJewellerySketch(promptWithoutRefs)
+      ]);
+
+      res.json({
+        withReferences: {
+          imageUrl: imageWithRefs,
+          prompt: promptWithRefs,
+          referencesUsed: similarDesigns.length,
+          references: similarDesigns.map(ref => ({
+            description: ref.description?.substring(0, 100) + '...',
+            similarity: ref.similarity,
+            lineStyle: ref.lineStyle,
+            coloringTechnique: ref.coloringTechnique
+          }))
+        },
+        withoutReferences: {
+          imageUrl: imageWithoutRefs,
+          prompt: promptWithoutRefs,
+          referencesUsed: 0
+        }
+      });
+    } catch (error: any) {
+      console.error("Error generating comparison:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Get all design projects
   app.get("/api/design-projects", async (req, res) => {
     try {

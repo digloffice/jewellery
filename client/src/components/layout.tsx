@@ -41,6 +41,14 @@ export function Layout({ children }: { children: ReactNode }) {
                 Reference Library
               </span>
             </Link>
+            <Link href="/comparison">
+              <span 
+                className={`cursor-pointer transition-colors ${location === '/comparison' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+                data-testid="nav-comparison"
+              >
+                Comparison Test
+              </span>
+            </Link>
           </nav>
         </div>
       </header>
