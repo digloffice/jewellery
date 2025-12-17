@@ -15,6 +15,8 @@ import {
   editJewellerySketch,
   buildDesignContext,
   buildImagePrompt,
+  analyzeImageForStoneLocations,
+  addLabelsToImage,
   type DesignContext
 } from "./google-client";
 import { addVector, searchSimilarVectors, clearVectorStore } from "./vector-store";
@@ -286,8 +288,23 @@ export async function registerRoutes(
       // Generate condensed image prompt for Gemini (under 4000 chars)
       const imagePrompt = buildImagePrompt(context);
 
-      // Generate the actual image using Gemini
-      const generatedImageUrl = await generateJewellerySketch(imagePrompt);
+      // Generate the actual image using Gemini (clean, without labels)
+      const cleanImageUrl = await generateJewellerySketch(imagePrompt);
+
+      // Step 2: Analyze the generated image and add labels programmatically
+      // Build stones list (always include Polki)
+      let stonesForLabeling = validatedData.stones && validatedData.stones.length > 0 
+        ? [...validatedData.stones] 
+        : ["Ruby", "Emerald"];
+      if (!stonesForLabeling.map(s => s.toLowerCase()).includes("polki")) {
+        stonesForLabeling.unshift("Polki");
+      }
+
+      // Detect stone locations in the generated image
+      const stoneLocations = await analyzeImageForStoneLocations(cleanImageUrl, stonesForLabeling);
+      
+      // Add labels to the image using Sharp
+      const generatedImageUrl = await addLabelsToImage(cleanImageUrl, stoneLocations);
 
       // Save to database
       const designProject = await storage.createDesignProject({
