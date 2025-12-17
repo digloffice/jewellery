@@ -1,7 +1,6 @@
 import { GoogleGenAI } from "@google/genai";
 import * as fs from "fs";
 import * as path from "path";
-import sharp from "sharp";
 
 // Initialize Gemini client for image generation and vision analysis
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY || "" });
@@ -471,6 +470,8 @@ export async function addLabelsToImage(
   imagePath: string,
   stoneLocations: StoneLocation[]
 ): Promise<string> {
+  const sharp = require('sharp');
+  
   try {
     const fullPath = imagePath.startsWith('/') ? `.${imagePath}` : imagePath;
     
