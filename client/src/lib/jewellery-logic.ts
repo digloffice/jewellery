@@ -122,6 +122,7 @@ export function getPriceRangePromptValue(displayName: string): string {
 }
 
 export const STONES = [
+  "Polki",
   "Emerald",
   "Rubies", 
   "Sapphires",
