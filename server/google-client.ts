@@ -174,7 +174,7 @@ export function buildImagePrompt(request: DesignContext): string {
     lineStyle: "fine pencil linework in soft brown/gold tones",
     coloringTechnique: "soft watercolor washes with light colored-pencil shading",
     labelStyle: "cursive brown handwriting with thin pointing lines",
-    gemstoneRendering: "polki as irregular white shapes, colored stones as soft watercolor fills",
+    gemstoneRendering: "polki as irregular white/off-white shapes inlaid in gold kundan bezels (must cover 50%+ of gemstone areas), colored stones as soft watercolor fills in accent drops",
     backgroundStyle: "pure white paper"
   };
   
@@ -203,7 +203,7 @@ export function buildImagePrompt(request: DesignContext): string {
     }
   }
 
-  // Always include Polki stone (at least 20% of design)
+  // Always include Polki stone (at least 50% of design, inlaid on gold)
   let stonesList = request.stones && request.stones.length > 0 ? [...request.stones] : ["Ruby", "Emerald"];
   if (!stonesList.map(s => s.toLowerCase()).includes("polki")) {
     stonesList.unshift("Polki"); // Add Polki at the beginning
@@ -242,7 +242,7 @@ Create a FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indi
 DESIGN ELEMENTS:
 - Motifs: ${motifsList.join(", ")}
 - Gemstones: ${stonesList.join(", ")}
-- MANDATORY: Include POLKI stones in at least 20% of the design (uncut diamond/white irregular stones)${motifInspiration}
+- MANDATORY POLKI RULE: Polki stones (uncut diamonds) must cover MORE THAN 50% of all gemstone areas. Polki MUST be inlaid into gold kundan-style bezels. Other colored gemstones (rubies, emeralds, etc.) may appear as accent drops or border elements, but polki dominates the main structure.${motifInspiration}
 
 VISUAL STYLE:
 - View: Flat orthographic front view (not angled, not photographed)
@@ -326,7 +326,7 @@ export async function editJewellerySketch(
 
     // Build the edit prompt with style preservation
     const fullPrompt = `You are editing an existing jewellery design sketch. 
-Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown, white polki stones, pastel colored gemstones, with stone labels in clear simple handwriting using black ink (NOT cursive).
+Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown. Polki stones (uncut diamonds) must cover MORE THAN 50% of gemstone areas, inlaid in gold kundan bezels. Colored gemstones appear as accent drops. Stone labels in clear simple handwriting using black ink (NOT cursive).
 
 EDIT REQUEST: ${editPrompt}
 
