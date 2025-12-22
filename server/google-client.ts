@@ -251,11 +251,7 @@ VISUAL STYLE:
 - Coloring: ${styleDetails.coloringTechnique}
 - Gemstones: ${styleDetails.gemstoneRendering}
 
-LABELS:
-- Use BLACK (#000000) cursive handwriting
-- Label ONLY gemstones: ${stonesList.map(s => `"${s}"`).join(", ")}
-- Draw thin lines pointing from labels to the actual gems
-- Do NOT label motifs or metalwork
+DO NOT add any text labels, annotations, or handwriting to the design. Generate a CLEAN design without any labels.
 
 NO signatures, watermarks, prices, or category text.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
@@ -385,5 +381,165 @@ Apply the requested changes while maintaining the overall design aesthetic and s
     throw new Error("No image data in Gemini edit response");
   } catch (error: any) {
     throw new Error(`Failed to edit image with Gemini: ${error.message}`);
+  }
+}
+
+// Interface for stone location detection
+export interface StoneLocation {
+  stoneName: string;
+  x: number; // percentage from left (0-100)
+  y: number; // percentage from top (0-100)
+}
+
+// Analyze generated image to detect stone locations for labeling
+export async function analyzeImageForStoneLocations(
+  imagePath: string,
+  stonesList: string[]
+): Promise<StoneLocation[]> {
+  try {
+    // Read the image file and convert to base64
+    const fullPath = imagePath.startsWith('/') ? `.${imagePath}` : imagePath;
+    const imageBuffer = fs.readFileSync(fullPath);
+    const base64Image = imageBuffer.toString('base64');
+
+    const stonesListStr = stonesList.join(", ");
+    
+    const response = await ai.models.generateContent({
+      model: "gemini-2.5-flash",
+      contents: [
+        {
+          role: "user",
+          parts: [
+            {
+              inlineData: {
+                data: base64Image,
+                mimeType: "image/png",
+              },
+            },
+            {
+              text: `Analyze this jewellery design image and identify the locations of these gemstones: ${stonesListStr}
+
+For each stone type that you can identify in the image, provide:
+1. stoneName: The name of the stone (must be one of: ${stonesListStr})
+2. x: The horizontal position as a percentage from the left edge (0-100)
+3. y: The vertical position as a percentage from the top edge (0-100)
+
+Important:
+- Only identify stones that are CLEARLY visible in the image
+- Position should point to the CENTER of a visible instance of that stone
+- If a stone type appears multiple times, pick ONE clear instance
+- If a stone type is not visible, do not include it
+- Polki stones are irregular white/off-white uncut diamonds
+- Look for colored gems matching the stone names
+
+Respond in JSON format: { "stones": [{ "stoneName": string, "x": number, "y": number }] }`,
+            },
+          ],
+        },
+      ],
+      config: {
+        responseMimeType: "application/json",
+      },
+    });
+
+    let responseText = "";
+    if (response.candidates && response.candidates[0]?.content?.parts) {
+      for (const part of response.candidates[0].content.parts) {
+        if (part.text) {
+          responseText = part.text;
+          break;
+        }
+      }
+    }
+
+    if (!responseText) {
+      console.log("No response from stone detection, returning empty array");
+      return [];
+    }
+
+    const result = JSON.parse(responseText);
+    return result.stones || [];
+  } catch (error: any) {
+    console.error(`Failed to analyze image for stones: ${error.message}`);
+    return []; // Return empty array on error, don't fail the whole process
+  }
+}
+
+// Add labels to an image using Sharp
+export async function addLabelsToImage(
+  imagePath: string,
+  stoneLocations: StoneLocation[]
+): Promise<string> {
+  const sharp = require('sharp');
+  
+  try {
+    const fullPath = imagePath.startsWith('/') ? `.${imagePath}` : imagePath;
+    
+    // Get image dimensions
+    const metadata = await sharp(fullPath).metadata();
+    const width = metadata.width || 1024;
+    const height = metadata.height || 1024;
+    
+    if (stoneLocations.length === 0) {
+      // No labels to add, return original image
+      return imagePath;
+    }
+
+    // Create SVG overlay with labels
+    let svgLabels = `<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg">
+      <style>
+        .label-text { 
+          font-family: 'Georgia', 'Times New Roman', serif; 
+          font-size: 24px; 
+          font-style: italic;
+          fill: #000000; 
+        }
+        .label-line { 
+          stroke: #000000; 
+          stroke-width: 1.5; 
+          fill: none;
+        }
+      </style>`;
+
+    stoneLocations.forEach((stone, index) => {
+      // Convert percentage to pixels
+      const stoneX = Math.round((stone.x / 100) * width);
+      const stoneY = Math.round((stone.y / 100) * height);
+      
+      // Calculate label position (offset from stone)
+      // Alternate sides to avoid overlap
+      const isLeftSide = stone.x < 50;
+      const labelOffsetX = isLeftSide ? -80 : 80;
+      const labelOffsetY = (index % 3 - 1) * 40; // Stagger vertically
+      
+      const labelX = Math.max(60, Math.min(width - 100, stoneX + labelOffsetX));
+      const labelY = Math.max(30, Math.min(height - 30, stoneY + labelOffsetY));
+      
+      // Draw line from label to stone
+      svgLabels += `
+        <line class="label-line" x1="${labelX}" y1="${labelY}" x2="${stoneX}" y2="${stoneY}" />
+        <text class="label-text" x="${labelX}" y="${labelY - 5}" text-anchor="${isLeftSide ? 'end' : 'start'}">${stone.stoneName}</text>`;
+    });
+
+    svgLabels += `</svg>`;
+
+    // Composite the SVG overlay onto the image
+    const timestamp = Date.now();
+    const labeledFilename = `labeled_${timestamp}.png`;
+    const labeledPath = path.join("uploads", labeledFilename);
+
+    await sharp(fullPath)
+      .composite([{
+        input: Buffer.from(svgLabels),
+        top: 0,
+        left: 0,
+      }])
+      .toFile(labeledPath);
+
+    return `/uploads/${labeledFilename}`;
+  } catch (error: any) {
+    console.error(`Failed to add labels to image: ${error.message}`);
+    // Return original image if labeling fails
+    return imagePath;
   }
 }
