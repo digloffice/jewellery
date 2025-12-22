@@ -228,18 +228,19 @@ export function buildImagePrompt(request: DesignContext): string {
 ===== MANDATORY CONSTRAINTS (MUST FOLLOW) =====
 1. CANVAS: Use the FULL canvas area. Leave 5% margin on all sides.
 2. COMPOSITION: Center the main piece. NO cropping, NO cutoffs at ANY edge.
-3. COMPLETE: The ENTIRE design must be visible - full chain, full hooks, full pendant.`;
+3. COMPLETE: The ENTIRE design must be visible - full chain, full hooks, full pendant.
+4. GOLD VISIBILITY: Gold must be MINIMAL - only thin bezels/outlines holding the polki stones. 90%+ of visible surface area must be polki stones. NO large gold surfaces, NO thick gold bands, NO visible gold filling. Gold appears ONLY as thin kundan-style bezels around each stone.`;
 
   if (isNecklaceSet) {
     hardConstraints += `
-4. EARRING COUNT: EXACTLY 2 EARRINGS TOTAL. NOT 3, NOT 4, ONLY 2.
+5. EARRING COUNT: EXACTLY 2 EARRINGS TOTAL. NOT 3, NOT 4, ONLY 2.
    - ONE earring on the LEFT side of the necklace
    - ONE earring on the RIGHT side of the necklace
    - These are a MATCHING PAIR. Do NOT add extra earrings.
-5. LAYOUT: Necklace in CENTER, one earring LEFT, one earring RIGHT.`;
+6. LAYOUT: Necklace in CENTER, one earring LEFT, one earring RIGHT.`;
   } else if (isSet) {
     hardConstraints += `
-4. EARRING COUNT: If earrings are included, show EXACTLY 2 (one matching pair).`;
+5. EARRING COUNT: If earrings are included, show EXACTLY 2 (one matching pair).`;
   }
 
   const prompt = `${hardConstraints}
@@ -336,7 +337,7 @@ export async function editJewellerySketch(
 
     // Build the edit prompt with style preservation
     const fullPrompt = `You are editing an existing jewellery design sketch. 
-Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown. Polki stones (uncut diamonds) must cover MORE THAN 50% of gemstone areas, inlaid in gold kundan bezels. Colored gemstones appear as accent drops. Stone labels in clear simple handwriting using black ink (NOT cursive).
+Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown. Polki stones (uncut diamonds) must fill 90%+ of visible area, inlaid in THIN gold kundan bezels. Gold is MINIMAL - only thin outlines/bezels, NO thick gold surfaces. Colored gemstones appear only as small accent drops. Stone labels in clear simple handwriting using black ink (NOT cursive).
 
 EDIT REQUEST: ${editPrompt}
 
