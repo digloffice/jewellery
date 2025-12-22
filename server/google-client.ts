@@ -226,10 +226,10 @@ export function buildImagePrompt(request: DesignContext): string {
   // Lead with HARD CONSTRAINTS first (most important rules)
   let hardConstraints = `
 ===== MANDATORY CONSTRAINTS (MUST FOLLOW) =====
-1. CANVAS: Use the FULL canvas area. Leave 5% margin on all sides.
-2. COMPOSITION: Center the main piece. NO cropping, NO cutoffs at ANY edge.
-3. COMPLETE: The ENTIRE design must be visible - full chain, full hooks, full pendant.
-4. GOLD VISIBILITY: Gold must be MINIMAL - only thin bezels/outlines holding the polki stones. 90%+ of visible surface area must be polki stones. NO large gold surfaces, NO thick gold bands, NO visible gold filling. Gold appears ONLY as thin kundan-style bezels around each stone.`;
+1. SAFE ZONE: Keep ALL elements at least 12% away from every edge. The design should occupy maximum 75% of the canvas, centered with generous whitespace margins. Do NOT let any part of the design touch or exit the frame.
+2. COMPLETE DESIGN: The ENTIRE jewellery piece must be fully visible - every hook, chain end, pendant bottom, earring tip must be completely shown. If any element approaches the edge, SHRINK the entire composition.
+3. NO CROPPING: ZERO tolerance for cutoffs. Check: Is the necklace clasp visible at top? Are ALL earring hooks and drops complete? Is the pendant bottom fully shown? If ANY part would be cropped, make the design SMALLER.
+4. GOLD VISIBILITY: Gold must be MINIMAL - only thin bezels/outlines holding the polki stones. 90%+ of visible surface area must be polki stones. NO large gold surfaces, NO thick gold bands. Gold appears ONLY as thin kundan-style bezels.`;
 
   if (isNecklaceSet) {
     hardConstraints += `
@@ -237,10 +237,19 @@ export function buildImagePrompt(request: DesignContext): string {
    - ONE earring on the LEFT side of the necklace
    - ONE earring on the RIGHT side of the necklace
    - These are a MATCHING PAIR. Do NOT add extra earrings.
-6. LAYOUT: Necklace in CENTER, one earring LEFT, one earring RIGHT.`;
+6. LAYOUT ANCHORING FOR NECKLACE SET:
+   - TOP ZONE (10-20% from top): Necklace chain/clasp - must be FULLY visible
+   - MIDDLE ZONE (25-75%): Main necklace body and pendant - centered
+   - BOTTOM ZONE (75-90%): Pendant drops and earring bottoms - must be COMPLETE with space below
+   - LEFT ZONE (10-30%): Left earring - fully visible from hook to bottom drop
+   - RIGHT ZONE (70-90%): Right earring - fully visible from hook to bottom drop`;
   } else if (isSet) {
     hardConstraints += `
-5. EARRING COUNT: If earrings are included, show EXACTLY 2 (one matching pair).`;
+5. EARRING COUNT: If earrings are included, show EXACTLY 2 (one matching pair).
+6. LAYOUT: Ensure ALL pieces are complete with generous margins. Every hook, drop, and pendant tip must be fully visible.`;
+  } else {
+    hardConstraints += `
+5. LAYOUT: Center the piece with generous margins. Every edge of the jewellery must be fully visible with whitespace around it.`;
   }
 
   const prompt = `${hardConstraints}
@@ -264,7 +273,9 @@ VISUAL STYLE:
 
 DO NOT add any text labels, annotations, or handwriting to the design. Generate a CLEAN design without any labels.
 
-NO signatures, watermarks, prices, or category text.${request.customNotes ? ` ${request.customNotes}` : ""}`;
+NO signatures, watermarks, prices, or category text.
+
+FINAL CHECK: Before generating, verify the design will be COMPLETE with NO parts cut off. Every earring hook, pendant drop, and chain end must be fully visible with whitespace margins around the entire composition.${request.customNotes ? ` ${request.customNotes}` : ""}`;
 
   return prompt;
 }
@@ -337,11 +348,17 @@ export async function editJewellerySketch(
 
     // Build the edit prompt with style preservation
     const fullPrompt = `You are editing an existing jewellery design sketch. 
+
+CRITICAL LAYOUT RULES:
+- Keep ALL elements at least 12% away from every edge
+- The ENTIRE design must be COMPLETE - no cropping, no cutoffs
+- If any part would be cut off, SHRINK the entire composition to fit with margins
+
 Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown. Polki stones (uncut diamonds) must fill 90%+ of visible area, inlaid in THIN gold kundan bezels. Gold is MINIMAL - only thin outlines/bezels, NO thick gold surfaces. Colored gemstones appear only as small accent drops. Stone labels in clear simple handwriting using black ink (NOT cursive).
 
 EDIT REQUEST: ${editPrompt}
 
-Apply the requested changes while maintaining the overall design aesthetic and style. Keep the stone labels updated if stones change. Labels must use clear, legible print-style handwriting in black.`;
+Apply the requested changes while maintaining the overall design aesthetic and style. Ensure the edited design remains COMPLETE with generous margins - no elements touching or exiting the frame.`;
 
     // Use Gemini 3 Pro Image Preview with the source image and edit instructions
     const response = await ai.models.generateContent({
