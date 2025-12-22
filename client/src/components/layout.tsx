@@ -4,7 +4,7 @@ import { Link, useLocation } from "wouter";
 
 export function Layout({ children }: { children: ReactNode }) {
   const [location] = useLocation();
-  
+
   return (
     <div className="min-h-screen flex flex-col font-sans bg-background text-foreground relative overflow-hidden">
       {/* Decorative background elements */}
@@ -26,29 +26,29 @@ export function Layout({ children }: { children: ReactNode }) {
           </Link>
           <nav className="flex items-center gap-6 text-sm font-medium">
             <Link href="/">
-              <span 
-                className={`cursor-pointer transition-colors ${location === '/' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+              <span
+                className={`cursor-pointer transition-colors ${location === "/" ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
                 data-testid="nav-design-studio"
               >
                 Design Studio
               </span>
             </Link>
             <Link href="/references">
-              <span 
-                className={`cursor-pointer transition-colors ${location === '/references' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
+              <span
+                className={`cursor-pointer transition-colors ${location === "/references" ? "text-primary" : "text-muted-foreground hover:text-primary"}`}
                 data-testid="nav-references"
               >
                 Reference Library
               </span>
             </Link>
-            <Link href="/comparison">
+            {/*<Link href="/comparison">
               <span 
                 className={`cursor-pointer transition-colors ${location === '/comparison' ? 'text-primary' : 'text-muted-foreground hover:text-primary'}`}
                 data-testid="nav-comparison"
               >
                 Comparison Test
               </span>
-            </Link>
+            </Link> */}
           </nav>
         </div>
       </header>
