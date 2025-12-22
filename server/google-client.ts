@@ -169,17 +169,30 @@ export function buildDesignContext(
 
 // Build a comprehensive prompt for image generation with RAG-enhanced style transfer
 export function buildImagePrompt(request: DesignContext): string {
+  // Use exactly what the user selected for stones
+  let stonesList = request.stones && request.stones.length > 0 ? [...request.stones] : ["Polki", "Ruby", "Emerald"];
+  
+  // Ensure Polki is always included (add if not present)
+  if (!stonesList.map(s => s.toLowerCase()).includes("polki")) {
+    stonesList.unshift("Polki");
+  }
+  
+  // Determine if this is a pure Polki design (only Polki selected)
+  const isPurePolki = stonesList.length === 1 && stonesList[0].toLowerCase() === "polki";
+
   // Extract detailed style information from similar designs in the reference library
   let styleDetails = {
     lineStyle: "fine pencil linework in soft brown/gold tones",
     coloringTechnique: "soft watercolor washes with light colored-pencil shading",
     labelStyle: "cursive brown handwriting with thin pointing lines",
-    gemstoneRendering: "polki as irregular white/off-white shapes inlaid in gold kundan bezels (must cover 50%+ of gemstone areas), colored stones as soft watercolor fills in accent drops",
+    gemstoneRendering: isPurePolki 
+      ? "ONLY polki stones - irregular white/off-white uncut diamonds inlaid in gold kundan bezels, NO colored gemstones"
+      : "polki as irregular white/off-white shapes inlaid in gold kundan bezels (must cover 50%+ of gemstone areas), colored stones as soft watercolor fills in accent drops",
     backgroundStyle: "pure white paper"
   };
   
-  // Override defaults with actual reference library style if available
-  if (request.similarDesigns && request.similarDesigns.length > 0) {
+  // Override defaults with actual reference library style if available (but NOT for pure polki designs)
+  if (request.similarDesigns && request.similarDesigns.length > 0 && !isPurePolki) {
     const refDesign = request.similarDesigns[0];
     if (refDesign.lineStyle) styleDetails.lineStyle = refDesign.lineStyle;
     if (refDesign.coloringTechnique) styleDetails.coloringTechnique = refDesign.coloringTechnique;
@@ -202,12 +215,7 @@ export function buildImagePrompt(request: DesignContext): string {
       motifInspiration = ` Reference designs feature: ${uniqueMotifs.join(", ")}.`;
     }
   }
-
-  // Always include Polki stone (at least 50% of design, inlaid on gold)
-  let stonesList = request.stones && request.stones.length > 0 ? [...request.stones] : ["Ruby", "Emerald"];
-  if (!stonesList.map(s => s.toLowerCase()).includes("polki")) {
-    stonesList.unshift("Polki"); // Add Polki at the beginning
-  }
+  
   const motifsList = request.motifs.slice(0, 5);
   
   // Build layout and composition rules based on category
@@ -242,7 +250,9 @@ Create a FLAT FRONT-VIEW technical jewellery design sketch of a traditional Indi
 DESIGN ELEMENTS:
 - Motifs: ${motifsList.join(", ")}
 - Gemstones: ${stonesList.join(", ")}
-- MANDATORY POLKI RULE: Polki stones (uncut diamonds) must cover MORE THAN 50% of all gemstone areas. Polki MUST be inlaid into gold kundan-style bezels. Other colored gemstones (rubies, emeralds, etc.) may appear as accent drops or border elements, but polki dominates the main structure.${motifInspiration}
+${isPurePolki 
+    ? `- PURE POLKI DESIGN: This design uses ONLY Polki stones (uncut diamonds). NO colored gemstones allowed - no rubies, emeralds, sapphires, or any other colored stones. 100% Polki inlaid in gold kundan-style bezels. The entire design should feature white/off-white polki stones set in gold.`
+    : `- POLKI DOMINANCE RULE: Polki stones (uncut diamonds) must cover MORE THAN 50% of all gemstone areas. Polki MUST be inlaid into gold kundan-style bezels. Other gemstones (${stonesList.filter(s => s.toLowerCase() !== 'polki').join(', ')}) may appear as accent drops or border elements, but polki dominates the main structure.`}${motifInspiration}
 
 VISUAL STYLE:
 - View: Flat orthographic front view (not angled, not photographed)
