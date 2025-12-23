@@ -229,7 +229,12 @@ export function buildImagePrompt(request: DesignContext): string {
 1. SAFE ZONE: Keep ALL elements at least 12% away from every edge. The design should occupy maximum 75% of the canvas, centered with generous whitespace margins. Do NOT let any part of the design touch or exit the frame.
 2. COMPLETE DESIGN: The ENTIRE jewellery piece must be fully visible - every hook, chain end, pendant bottom, earring tip must be completely shown. If any element approaches the edge, SHRINK the entire composition.
 3. NO CROPPING: ZERO tolerance for cutoffs. Check: Is the necklace clasp visible at top? Are ALL earring hooks and drops complete? Is the pendant bottom fully shown? If ANY part would be cropped, make the design SMALLER.
-4. GOLD VISIBILITY: Gold must be MINIMAL - only thin bezels/outlines holding the polki stones. 90%+ of visible surface area must be polki stones. NO large gold surfaces, NO thick gold bands. Gold appears ONLY as thin kundan-style bezels.`;
+4. GOLD MINIMIZATION (THE "INVISIBLE" RULE): 
+   - Gold must be strictly limited to the structural framework ONLY.
+   - The "walls" of gold between Polki stones must be hairline-thin.
+   - Every millimeter of the gold framework must be encrusted with tiny, micro-Polki accents. 
+   - Visual Goal: A continuous surface of Polki stones where the gold is merely a shimmering outline. 
+   - NO solid gold plates, NO thick bands, NO visible flat gold surfaces.`;
 
   if (isNecklaceSet) {
     hardConstraints += `
@@ -354,7 +359,9 @@ CRITICAL LAYOUT RULES:
 - The ENTIRE design must be COMPLETE - no cropping, no cutoffs
 - If any part would be cut off, SHRINK the entire composition to fit with margins
 
-Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown. Polki stones (uncut diamonds) must fill 90%+ of visible area, inlaid in THIN gold kundan bezels. Gold is MINIMAL - only thin outlines/bezels, NO thick gold surfaces. Colored gemstones appear only as small accent drops. Stone labels in clear simple handwriting using black ink (NOT cursive).
+Keep the same artistic style: Traditional Indian jewellery design sketch on a clean white background, thin clean pencil outlines in soft brown. 
+
+GOLD MINIMIZATION: Gold must be strictly limited to hairline-thin structural walls between stones. Every millimeter of gold should be encrusted with micro-Polki accents. Visual goal: A continuous Polki surface where gold is merely a shimmering outline. NO solid gold plates, thick bands, or flat gold surfaces. Colored gemstones appear only as small accent drops.
 
 EDIT REQUEST: ${editPrompt}
 
