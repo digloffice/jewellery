@@ -85,6 +85,14 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **January 2025**: Reference Library performance optimizations
+  - Added thumbnail generation using sharp library (300x300 JPEG thumbnails)
+  - Grid uses thumbnails for faster loading, detail dialog shows full images
+  - Excluded embedding vectors from API response (reduces payload from ~300KB to ~60KB)
+  - Thumbnails generated on upload and Google Drive import
+  - Delete endpoint cleans up both original and thumbnail files
+  - Added `/api/generate-thumbnails` endpoint for generating thumbnails for existing images
+
 - **January 2025**: Upgraded to gemini-embedding-001 (3072 dimensions)
   - Replaced deprecated text-embedding-004 with gemini-embedding-001 (shutdown Jan 14, 2026)
   - Updated pgvector column to 3072 dimensions for higher quality embeddings
