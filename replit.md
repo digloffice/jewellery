@@ -29,12 +29,12 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 - **Database**: PostgreSQL via Drizzle ORM with pgvector extension for vector similarity search
 - **Schema**: Three main tables - users, reference_images, and design_projects
-- **Vector Storage**: PostgreSQL with pgvector extension for 768-dimension Gemini text embeddings (stored in `embedding_vector` column on reference_images table)
+- **Vector Storage**: PostgreSQL with pgvector extension for 3072-dimension Gemini embeddings (stored in `embedding_vector` column on reference_images table)
 - **File Storage**: Uploaded images stored in `uploads/` directory
 
 ### AI Integration (Google AI Services)
 - **Gemini Vision (gemini-2.5-flash)**: Analyzes reference images to extract design descriptions, style elements, motifs, and structural patterns
-- **Gemini Text Embeddings (text-embedding-004)**: Generates 768-dimension vectors from text for RAG-based similarity search. Images are first analyzed by Gemini Vision, then the description is embedded.
+- **Gemini Embeddings (gemini-embedding-001)**: Generates 3072-dimension vectors from text for RAG-based similarity search. Images are first analyzed by Gemini Vision, then the description is embedded. (Upgraded from deprecated text-embedding-004)
 - **Gemini 3 Pro Image Preview**: Generates jewellery design sketches with high-quality text rendering
 - **RAG System**: Uses pgvector cosine similarity search (`<=>` operator) to find similar reference designs from the library, filtered by theme code
 
@@ -85,12 +85,16 @@ Preferred communication style: Simple, everyday language.
 
 ## Recent Changes
 
+- **January 2025**: Upgraded to gemini-embedding-001 (3072 dimensions)
+  - Replaced deprecated text-embedding-004 with gemini-embedding-001 (shutdown Jan 14, 2026)
+  - Updated pgvector column to 3072 dimensions for higher quality embeddings
+  - Re-embedded all reference images with the new model
+
 - **January 2025**: Migrated vector storage from JSON file to PostgreSQL with pgvector
   - Added pgvector extension for native vector similarity search in PostgreSQL
-  - Added `embedding_vector` column (768 dimensions) to reference_images table
+  - Added `embedding_vector` column to reference_images table
   - Replaced in-memory cosine similarity with pgvector's `<=>` operator for faster searches
   - Added `/api/migrate-vectors` endpoint for migrating JSON embeddings to pgvector
-  - Fixed embedding dimension documentation (768, not 3072)
 
 - **January 2025**: Enhanced design generation prompts
   - Added safe-zone constraints (12% margins) to prevent cropped/cutoff designs

@@ -3,10 +3,10 @@ import { pgTable, text, varchar, timestamp, jsonb, integer, customType } from "d
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
-// Custom type for pgvector (768 dimensions for Gemini text-embedding-004)
+// Custom type for pgvector (3072 dimensions for gemini-embedding-001)
 const vector = customType<{ data: number[]; driverData: string }>({
   dataType() {
-    return "vector(768)";
+    return "vector(3072)";
   },
   toDriver(value: number[]): string {
     return `[${value.join(",")}]`;

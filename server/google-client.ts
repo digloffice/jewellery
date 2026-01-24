@@ -93,10 +93,11 @@ Respond in JSON format: { "description": string, "styleElements": string[], "mot
 }
 
 // Generate text embedding using Gemini API (works with API key, no GCP auth needed)
+// Using gemini-embedding-001 which produces 3072-dimension vectors (text-embedding-004 was deprecated Jan 14, 2026)
 export async function generateTextEmbedding(text: string): Promise<number[]> {
   try {
     const response = await ai.models.embedContent({
-      model: "text-embedding-004",
+      model: "gemini-embedding-001",
       contents: text,
     });
 
