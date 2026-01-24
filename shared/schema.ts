@@ -52,6 +52,7 @@ export const referenceImages = pgTable("reference_images", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   filename: text("filename").notNull(),
   filepath: text("filepath").notNull(),
+  thumbnailPath: text("thumbnail_path"), // smaller image for grid display
   themeCode: text("theme_code"), // folder/theme code like WRO, CLO, etc.
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
   metadata: jsonb("metadata"), // stores vision analysis results

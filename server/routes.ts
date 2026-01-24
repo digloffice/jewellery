@@ -7,6 +7,7 @@ import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import fs from "fs/promises";
+import sharp from "sharp";
 import { 
   analyzeReferenceImage, 
   generateTextEmbedding,
@@ -130,16 +131,25 @@ export async function registerRoutes(
       const fileBuffer = await fs.readFile(req.file.path);
       const base64Image = fileBuffer.toString('base64');
 
+      // Generate thumbnail (300px width for grid display)
+      const thumbnailFilename = `thumb_${path.basename(req.file.path)}`;
+      const thumbnailPath = path.join('uploads', thumbnailFilename);
+      await sharp(fileBuffer)
+        .resize(300, 300, { fit: 'cover', position: 'center' })
+        .jpeg({ quality: 80 })
+        .toFile(thumbnailPath);
+
       // Analyze the image using Gemini Vision
       const analysis = await analyzeReferenceImage(base64Image);
 
       // Generate multimodal embedding for similarity search (using image directly)
       const embedding = await generateImageEmbedding(base64Image);
 
-      // Store in database with theme code
+      // Store in database with theme code and thumbnail path
       const referenceImage = await storage.createReferenceImage({
         filename: req.file.originalname,
         filepath: req.file.path,
+        thumbnailPath: thumbnailPath,
         themeCode,
         metadata: analysis,
         embedding: embedding as any,
@@ -152,8 +162,10 @@ export async function registerRoutes(
         id: referenceImage.id,
         filename: referenceImage.filename,
         filepath: referenceImage.filepath,
+        thumbnailPath: referenceImage.thumbnailPath,
         themeCode: referenceImage.themeCode,
         imageUrl: `/${referenceImage.filepath}`,
+        thumbnailUrl: `/${referenceImage.thumbnailPath}`,
         analysis
       });
     } catch (error: any) {
@@ -166,10 +178,11 @@ export async function registerRoutes(
   app.get("/api/reference-images", async (req, res) => {
     try {
       const images = await storage.getAllReferenceImages();
-      // Exclude embedding field to speed up response - embeddings are only used server-side
-      const imagesWithUrls = images.map(({ embedding, ...img }) => ({
+      // Exclude embedding fields to speed up response - embeddings are only used server-side
+      const imagesWithUrls = images.map(({ embedding, embeddingVector, ...img }) => ({
         ...img,
         imageUrl: `/${img.filepath}`,
+        thumbnailUrl: img.thumbnailPath ? `/${img.thumbnailPath}` : `/${img.filepath}`,
         analysis: img.metadata
       }));
       res.json(imagesWithUrls);
@@ -188,11 +201,20 @@ export async function registerRoutes(
         return res.status(404).json({ error: "Reference image not found" });
       }
 
-      // Delete file from filesystem
+      // Delete files from filesystem (original and thumbnail)
       try {
         await fs.unlink(image.filepath);
       } catch (error) {
         console.error("Error deleting file:", error);
+      }
+      
+      // Delete thumbnail if exists
+      if (image.thumbnailPath) {
+        try {
+          await fs.unlink(image.thumbnailPath);
+        } catch (error) {
+          console.error("Error deleting thumbnail:", error);
+        }
       }
 
       await storage.deleteReferenceImage(id);
@@ -583,10 +605,19 @@ export async function registerRoutes(
           const uploadPath = `uploads/${Date.now()}_${file.name}`;
           await fs.writeFile(uploadPath, imageBuffer);
 
+          // Generate thumbnail
+          const thumbnailFilename = `thumb_${path.basename(uploadPath)}`;
+          const thumbnailPath = path.join('uploads', thumbnailFilename);
+          await sharp(imageBuffer)
+            .resize(300, 300, { fit: 'cover', position: 'center' })
+            .jpeg({ quality: 80 })
+            .toFile(thumbnailPath);
+
           // Store in database
           const referenceImage = await storage.createReferenceImage({
             filename: file.name,
             filepath: uploadPath,
+            thumbnailPath: thumbnailPath,
             metadata: analysis,
             embedding: embedding as any,
             themeCode: themeCode,
@@ -698,6 +729,67 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       console.error("Error migrating vectors:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Generate thumbnails for existing images that don't have them
+  app.post("/api/generate-thumbnails", async (req, res) => {
+    try {
+      const images = await storage.getAllReferenceImages();
+      const results: { id: string; filename: string; success: boolean; error?: string }[] = [];
+
+      for (const image of images) {
+        try {
+          // Skip if already has thumbnail
+          if (image.thumbnailPath) {
+            results.push({ id: image.id, filename: image.filename, success: true });
+            continue;
+          }
+
+          // Check if original file exists
+          try {
+            await fs.access(image.filepath);
+          } catch {
+            results.push({ id: image.id, filename: image.filename, success: false, error: 'Original file not found' });
+            continue;
+          }
+
+          // Generate thumbnail
+          const fileBuffer = await fs.readFile(image.filepath);
+          const thumbnailFilename = `thumb_${path.basename(image.filepath)}`;
+          const thumbnailPath = path.join('uploads', thumbnailFilename);
+          
+          await sharp(fileBuffer)
+            .resize(300, 300, { fit: 'cover', position: 'center' })
+            .jpeg({ quality: 80 })
+            .toFile(thumbnailPath);
+
+          // Update database with thumbnail path
+          await db.update(referenceImages)
+            .set({ thumbnailPath })
+            .where(eq(referenceImages.id, image.id));
+
+          console.log(`Generated thumbnail for ${image.filename}`);
+          results.push({ id: image.id, filename: image.filename, success: true });
+        } catch (error: any) {
+          console.error(`Error generating thumbnail for ${image.filename}:`, error);
+          results.push({ id: image.id, filename: image.filename, success: false, error: error.message });
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const failCount = results.filter(r => !r.success).length;
+
+      res.json({
+        message: "Thumbnail generation complete",
+        total: images.length,
+        success: successCount,
+        failed: failCount,
+        results
+      });
+    } catch (error: any) {
+      console.error("Error generating thumbnails:", error);
       res.status(500).json({ error: error.message });
     }
   });

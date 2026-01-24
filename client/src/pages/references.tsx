@@ -523,9 +523,9 @@ export default function References() {
                     data-testid={`reference-card-${ref.id}`}
                   >
                     <div className="aspect-square bg-muted/30 flex items-center justify-center relative overflow-hidden">
-                      {ref.imageUrl ? (
+                      {(ref.thumbnailUrl || ref.imageUrl) ? (
                         <img 
-                          src={ref.imageUrl} 
+                          src={ref.thumbnailUrl || ref.imageUrl} 
                           alt={ref.filename}
                           loading="lazy"
                           className="w-full h-full object-cover"

@@ -4,8 +4,10 @@ export interface ReferenceImage {
   id: string;
   filename: string;
   filepath?: string;
+  thumbnailPath?: string;
   themeCode?: string;
   imageUrl?: string;
+  thumbnailUrl?: string;
   analysis?: {
     description: string;
     styleElements: string[];
