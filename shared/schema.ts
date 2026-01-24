@@ -1,7 +1,22 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, timestamp, jsonb, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, timestamp, jsonb, integer, customType } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
+
+// Custom type for pgvector (768 dimensions for Gemini text-embedding-004)
+const vector = customType<{ data: number[]; driverData: string }>({
+  dataType() {
+    return "vector(768)";
+  },
+  toDriver(value: number[]): string {
+    return `[${value.join(",")}]`;
+  },
+  fromDriver(value: string): number[] {
+    // Parse the PostgreSQL vector format: [1,2,3,...]
+    const str = value.replace(/[\[\]]/g, "");
+    return str.split(",").map(Number);
+  },
+});
 
 export const users = pgTable("users", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
@@ -40,7 +55,8 @@ export const referenceImages = pgTable("reference_images", {
   themeCode: text("theme_code"), // folder/theme code like WRO, CLO, etc.
   uploadedAt: timestamp("uploaded_at").defaultNow().notNull(),
   metadata: jsonb("metadata"), // stores vision analysis results
-  embedding: jsonb("embedding"), // stores OpenAI embedding vector
+  embedding: jsonb("embedding"), // legacy - stores embedding as JSON (for migration)
+  embeddingVector: vector("embedding_vector"), // pgvector column for fast similarity search
 });
 
 export const insertReferenceImageSchema = createInsertSchema(referenceImages).omit({

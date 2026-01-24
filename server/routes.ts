@@ -17,7 +17,7 @@ import {
   buildImagePrompt,
   type DesignContext
 } from "./google-client";
-import { addVector, searchSimilarVectors, clearVectorStore } from "./vector-store";
+import { addVector, searchSimilarVectors, clearVectorStore, migrateJsonToVector } from "./vector-store";
 import { insertDesignProjectSchema, insertReferenceImageSchema, driveImportRequestSchema, designProjectInputSchema, THEME_CODES } from "@shared/schema";
 import { extractFolderId, listImagesInFolder, downloadImage } from "./google-drive";
 
@@ -656,16 +656,14 @@ export async function registerRoutes(
             themeCode // ensure themeCode is preserved
           };
 
-          // Update the reference image metadata in database
+          // Update the reference image metadata in database (including pgvector column)
           await db.update(referenceImages)
             .set({ 
               metadata: updatedMetadata,
-              embedding: embedding as any
+              embedding: embedding as any,
+              embeddingVector: embedding // pgvector column
             })
             .where(eq(referenceImages.id, image.id));
-
-          // Update vector store with enhanced metadata (consistent with DB)
-          await addVector(image.id, embedding, updatedMetadata);
 
           results.push({ id: image.id, filename: image.filename, success: true });
         } catch (error: any) {
@@ -686,6 +684,20 @@ export async function registerRoutes(
       });
     } catch (error: any) {
       console.error("Error re-embedding references:", error);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Migrate existing JSON embeddings to pgvector column
+  app.post("/api/migrate-vectors", async (req, res) => {
+    try {
+      const migrated = await migrateJsonToVector();
+      res.json({
+        message: `Migrated ${migrated} embeddings from JSON to pgvector`,
+        migrated
+      });
+    } catch (error: any) {
+      console.error("Error migrating vectors:", error);
       res.status(500).json({ error: error.message });
     }
   });

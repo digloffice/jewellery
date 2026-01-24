@@ -27,16 +27,16 @@ Preferred communication style: Simple, everyday language.
 - **Build Process**: Custom esbuild script that bundles server dependencies for faster cold starts
 
 ### Data Storage
-- **Database**: PostgreSQL via Drizzle ORM
+- **Database**: PostgreSQL via Drizzle ORM with pgvector extension for vector similarity search
 - **Schema**: Three main tables - users, reference_images, and design_projects
-- **Vector Storage**: JSON file-based vector store for 3072-dimension Gemini text embeddings (located at `data/vectors.json`)
+- **Vector Storage**: PostgreSQL with pgvector extension for 768-dimension Gemini text embeddings (stored in `embedding_vector` column on reference_images table)
 - **File Storage**: Uploaded images stored in `uploads/` directory
 
 ### AI Integration (Google AI Services)
 - **Gemini Vision (gemini-2.5-flash)**: Analyzes reference images to extract design descriptions, style elements, motifs, and structural patterns
-- **Gemini Text Embeddings (text-embedding-004)**: Generates 3072-dimension vectors from text for RAG-based similarity search. Images are first analyzed by Gemini Vision, then the description is embedded.
-- **Imagen 3 (imagen-3.0-generate-002)**: Creates jewellery design sketches based on prompts
-- **RAG System**: Uses cosine similarity search to find similar reference designs from the library
+- **Gemini Text Embeddings (text-embedding-004)**: Generates 768-dimension vectors from text for RAG-based similarity search. Images are first analyzed by Gemini Vision, then the description is embedded.
+- **Gemini 3 Pro Image Preview**: Generates jewellery design sketches with high-quality text rendering
+- **RAG System**: Uses pgvector cosine similarity search (`<=>` operator) to find similar reference designs from the library, filtered by theme code
 
 ### External Integrations
 - **Google Drive**: Integration via Replit Connectors for importing reference images from Drive folders
@@ -81,13 +81,26 @@ Preferred communication style: Simple, everyday language.
 - `GET /api/design-projects`: Get all design projects
 - `POST /api/import-from-drive`: Bulk import images from Google Drive
 - `POST /api/reembed-references`: Re-embed all reference images with Google multimodal embeddings
+- `POST /api/migrate-vectors`: Migrate existing JSON embeddings to pgvector column
 
 ## Recent Changes
 
+- **January 2025**: Migrated vector storage from JSON file to PostgreSQL with pgvector
+  - Added pgvector extension for native vector similarity search in PostgreSQL
+  - Added `embedding_vector` column (768 dimensions) to reference_images table
+  - Replaced in-memory cosine similarity with pgvector's `<=>` operator for faster searches
+  - Added `/api/migrate-vectors` endpoint for migrating JSON embeddings to pgvector
+  - Fixed embedding dimension documentation (768, not 3072)
+
+- **January 2025**: Enhanced design generation prompts
+  - Added safe-zone constraints (12% margins) to prevent cropped/cutoff designs
+  - Added layout anchoring zones for necklace sets (top/middle/bottom positioning)
+  - Enhanced gold minimization rule ("invisible gold" aesthetic with hairline-thin bezels)
+
 - **December 2024**: Migrated from OpenAI to Google AI services
   - Replaced OpenAI Vision with Gemini 2.5 Flash for image analysis
-  - Replaced OpenAI embeddings with Gemini text-embedding-004 (3072 dimensions)
-  - Replaced DALL-E 3 with Imagen 3 for image generation
+  - Replaced OpenAI embeddings with Gemini text-embedding-004 (768 dimensions)
+  - Replaced DALL-E 3 with Gemini 3 Pro Image Preview for image generation
   - Added `/api/reembed-references` endpoint for migrating existing vectors
   - Updated design form with grouped motif categories (Nature Inspired, Animal & Birds, Contemporary Forms, Celestial)
   - Enhanced design prompt with full brand design brief including segment codes (WRD, CLO, BRU, etc.)

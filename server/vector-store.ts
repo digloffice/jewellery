@@ -1,130 +1,138 @@
-import fs from "fs/promises";
-import path from "path";
+import { db } from "./db";
+import { referenceImages } from "@shared/schema";
+import { sql, eq, and, isNotNull } from "drizzle-orm";
 
-interface VectorEntry {
+interface SimilarVector {
   id: string;
-  embedding: number[];
   metadata: any;
+  similarity: number;
 }
 
-interface VectorStore {
-  entries: VectorEntry[];
-}
-
-const VECTOR_STORE_PATH = path.join(process.cwd(), "data", "vectors.json");
-
-// Ensure data directory exists
-async function ensureDataDir() {
-  const dataDir = path.dirname(VECTOR_STORE_PATH);
-  try {
-    await fs.mkdir(dataDir, { recursive: true });
-  } catch (error) {
-    // Directory already exists
-  }
-}
-
-// Load vector store from JSON
-async function loadVectorStore(): Promise<VectorStore> {
-  await ensureDataDir();
-  try {
-    const data = await fs.readFile(VECTOR_STORE_PATH, "utf-8");
-    return JSON.parse(data);
-  } catch (error) {
-    // File doesn't exist yet, return empty store
-    return { entries: [] };
-  }
-}
-
-// Save vector store to JSON
-async function saveVectorStore(store: VectorStore): Promise<void> {
-  await ensureDataDir();
-  await fs.writeFile(VECTOR_STORE_PATH, JSON.stringify(store, null, 2));
-}
-
-// Calculate cosine similarity between two vectors
-function cosineSimilarity(a: number[], b: number[]): number {
-  if (a.length !== b.length) return 0;
-  
-  let dotProduct = 0;
-  let magnitudeA = 0;
-  let magnitudeB = 0;
-  
-  for (let i = 0; i < a.length; i++) {
-    dotProduct += a[i] * b[i];
-    magnitudeA += a[i] * a[i];
-    magnitudeB += b[i] * b[i];
-  }
-  
-  magnitudeA = Math.sqrt(magnitudeA);
-  magnitudeB = Math.sqrt(magnitudeB);
-  
-  if (magnitudeA === 0 || magnitudeB === 0) return 0;
-  
-  return dotProduct / (magnitudeA * magnitudeB);
-}
-
-// Add a vector to the store
+// Add or update a vector in the database
 export async function addVector(id: string, embedding: number[], metadata: any): Promise<void> {
-  const store = await loadVectorStore();
+  const vectorStr = `[${embedding.join(",")}]`;
   
-  // Remove existing entry with same id if it exists
-  store.entries = store.entries.filter(entry => entry.id !== id);
-  
-  // Add new entry
-  store.entries.push({ id, embedding, metadata });
-  
-  await saveVectorStore(store);
+  await db
+    .update(referenceImages)
+    .set({
+      embeddingVector: embedding,
+      embedding: embedding, // Keep JSON version for backwards compatibility
+      metadata: metadata,
+    })
+    .where(eq(referenceImages.id, id));
 }
 
-// Search for similar vectors, optionally filtered by theme
+// Search for similar vectors using pgvector cosine similarity
 export async function searchSimilarVectors(
   queryEmbedding: number[],
   topK: number = 3,
   themeCode?: string
-): Promise<Array<{ id: string; metadata: any; similarity: number }>> {
-  const store = await loadVectorStore();
+): Promise<SimilarVector[]> {
+  const vectorStr = `[${queryEmbedding.join(",")}]`;
   
-  if (store.entries.length === 0) {
-    return [];
-  }
+  // Build the query with optional theme filter
+  // Using 1 - cosine distance to get similarity (pgvector uses <=> for cosine distance)
+  let results;
   
-  // Filter by theme if provided
-  let entries = store.entries;
   if (themeCode) {
-    entries = entries.filter(entry => entry.metadata?.themeCode === themeCode);
+    results = await db.execute(sql`
+      SELECT 
+        id,
+        metadata,
+        1 - (embedding_vector <=> ${vectorStr}::vector) as similarity
+      FROM reference_images
+      WHERE embedding_vector IS NOT NULL
+        AND theme_code = ${themeCode}
+      ORDER BY embedding_vector <=> ${vectorStr}::vector
+      LIMIT ${topK}
+    `);
+  } else {
+    results = await db.execute(sql`
+      SELECT 
+        id,
+        metadata,
+        1 - (embedding_vector <=> ${vectorStr}::vector) as similarity
+      FROM reference_images
+      WHERE embedding_vector IS NOT NULL
+      ORDER BY embedding_vector <=> ${vectorStr}::vector
+      LIMIT ${topK}
+    `);
   }
   
-  if (entries.length === 0) {
-    return [];
-  }
-  
-  // Calculate similarity for filtered entries
-  const similarities = entries.map(entry => ({
-    id: entry.id,
-    metadata: entry.metadata,
-    similarity: cosineSimilarity(queryEmbedding, entry.embedding)
+  return (results.rows as any[]).map(row => ({
+    id: row.id,
+    metadata: row.metadata,
+    similarity: parseFloat(row.similarity) || 0,
   }));
+}
+
+// Get all vectors (for migration/debugging)
+export async function getAllVectors(): Promise<Array<{ id: string; embedding: number[]; metadata: any }>> {
+  const results = await db
+    .select({
+      id: referenceImages.id,
+      embedding: referenceImages.embeddingVector,
+      metadata: referenceImages.metadata,
+    })
+    .from(referenceImages)
+    .where(isNotNull(referenceImages.embeddingVector));
   
-  // Sort by similarity (descending) and return top K
-  return similarities
-    .sort((a, b) => b.similarity - a.similarity)
-    .slice(0, topK);
+  return results.map(row => ({
+    id: row.id,
+    embedding: row.embedding || [],
+    metadata: row.metadata,
+  }));
 }
 
-// Get all vectors
-export async function getAllVectors(): Promise<VectorEntry[]> {
-  const store = await loadVectorStore();
-  return store.entries;
-}
-
-// Delete a vector
+// Delete a vector (sets the embedding to null)
 export async function deleteVector(id: string): Promise<void> {
-  const store = await loadVectorStore();
-  store.entries = store.entries.filter(entry => entry.id !== id);
-  await saveVectorStore(store);
+  await db
+    .update(referenceImages)
+    .set({
+      embeddingVector: null,
+      embedding: null,
+    })
+    .where(eq(referenceImages.id, id));
 }
 
-// Clear all vectors (for re-embedding with new model)
+// Clear all vectors (for re-embedding)
 export async function clearVectorStore(): Promise<void> {
-  await saveVectorStore({ entries: [] });
+  await db
+    .update(referenceImages)
+    .set({
+      embeddingVector: null,
+      embedding: null,
+    });
+}
+
+// Migrate embeddings from JSON column to pgvector column
+export async function migrateJsonToVector(): Promise<number> {
+  // Get all reference images that have JSON embedding but no vector embedding
+  const images = await db
+    .select({
+      id: referenceImages.id,
+      embedding: referenceImages.embedding,
+    })
+    .from(referenceImages)
+    .where(
+      and(
+        isNotNull(referenceImages.embedding),
+        sql`embedding_vector IS NULL`
+      )
+    );
+  
+  let migrated = 0;
+  for (const image of images) {
+    if (image.embedding && Array.isArray(image.embedding)) {
+      const vectorStr = `[${(image.embedding as number[]).join(",")}]`;
+      await db.execute(sql`
+        UPDATE reference_images 
+        SET embedding_vector = ${vectorStr}::vector
+        WHERE id = ${image.id}
+      `);
+      migrated++;
+    }
+  }
+  
+  return migrated;
 }
